@@ -103,7 +103,7 @@ class AuthService extends Service
 
         try {
             return DB::transaction(
-                function () use ($data, &$resetTokenRecord, &$response) {
+                function () use ($data, $resetTokenRecord, &$response) {
                     if (Carbon::now()->gt(Carbon::parse($resetTokenRecord->created_at)->addMinutes(10))) {
 
                         if (!$this->resetPasswordTokenRepo->delete($data['email']))

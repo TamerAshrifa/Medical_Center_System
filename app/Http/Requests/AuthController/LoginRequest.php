@@ -12,7 +12,6 @@ class LoginRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // dd(Carbon::now()->format('H:i'));
         return true;
     }
 

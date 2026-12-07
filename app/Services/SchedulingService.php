@@ -57,7 +57,7 @@ class SchedulingService extends Service
             $records->items()
         );
     }
-    private function handleDoctorWorkScheduleCreation(&$workScheduleDTO, &$dayWorkTimeDTOs, &$makerId, &$user)
+    private function handleDoctorWorkScheduleCreation($workScheduleDTO, $dayWorkTimeDTOs, $makerId, $user)
     {
         $doctorScheduleSegments = [];
         $medicalCenterWorkSchedules = $this->schedulingRepository->allMedicalCenterWorkSchedules(false, false, true);
@@ -144,7 +144,7 @@ class SchedulingService extends Service
             }
         }
     }
-    private function handleCenterWorkScheduleCreation(&$workScheduleDTO, &$dayWorkTimeDTOs, &$makerId)
+    private function handleCenterWorkScheduleCreation($workScheduleDTO, $dayWorkTimeDTOs, $makerId)
     {
         $isUpdated = $this->schedulingRepository->updateLastWorkScheduleExpireDate(
             Carbon::parse($workScheduleDTO->effective_from_date)->subDay()->toDateString(),

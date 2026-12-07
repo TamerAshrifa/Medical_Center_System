@@ -46,7 +46,7 @@ class StoreWorkScheduleRequest extends FormRequest
             'effective_from_date.after' => 'The effective from date field must be after today',
         ];
     }
-    private function handleGeneralValidation(Validator &$validator, $user, SchedulingRepositoryInterface $schedulingRepository): void
+    private function handleGeneralValidation(Validator $validator, $user, SchedulingRepositoryInterface $schedulingRepository): void
     {
         $lastAppointmentDatetime = Appointment::max('datetime');
 
@@ -92,7 +92,7 @@ class StoreWorkScheduleRequest extends FormRequest
         }
 
     }
-    private function handleAdminValidation(Validator &$validator, SchedulingRepositoryInterface $schedulingRepository): void
+    private function handleAdminValidation(Validator $validator, SchedulingRepositoryInterface $schedulingRepository): void
     {
         if ($this->has(['effective_from_date']) && \DateTime::createFromFormat('Y-m-d', $this->input('effective_from_date'))) {
             $dbDates = $schedulingRepository->getDoctorsNotExpiredWorkSchedulesContainOrAfterDate(
@@ -133,7 +133,7 @@ class StoreWorkScheduleRequest extends FormRequest
             }
         }
     }
-    private function handleDoctorValidation(Validator &$validator, SchedulingRepositoryInterface $schedulingRepository): void
+    private function handleDoctorValidation(Validator $validator, SchedulingRepositoryInterface $schedulingRepository): void
     {
         $oldestActiveCenterWorkSchedule = $schedulingRepository->findOldestMedicalCenterWorkSchedule();
         if (!$oldestActiveCenterWorkSchedule)

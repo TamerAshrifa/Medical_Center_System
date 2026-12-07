@@ -42,7 +42,6 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
         bool $withAdderAdmin = false,
         bool $withUser = false,
     ) {
-        // dd($withUnactive);
         return Doctor::query()
             ->with($this->includedEntities($withRoom, $withAdderAdmin, $withUser))
             ->when(!$withUnactive, fn($q) => $q->where('is_active', true))

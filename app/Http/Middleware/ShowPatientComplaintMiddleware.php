@@ -17,8 +17,6 @@ class ShowPatientComplaintMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // dd(true);
-
         $user = Auth::user();
         if (
             $user->role == UserRoleEnum::PATIENT &&
