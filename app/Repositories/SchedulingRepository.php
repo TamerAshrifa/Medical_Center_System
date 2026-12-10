@@ -2,13 +2,7 @@
 
 namespace App\Repositories;
 
-use App\DTOs\DayWorkTime\DayWorkTimeDTO;
-use App\DTOs\WorkScheduleDTO\WorkScheduleDTO;
 use App\Enums\WorkScheduleTypeEnum;
-use App\Models\DayWorkTime;
-use App\Models\DoctorWorkSchedule;
-use App\Models\MedicalCenterWorkSchedule;
-use App\Models\WeekDay;
 use App\Models\WorkSchedule;
 use App\Repositories\Interfaces\SchedulingRepositoryInterface;
 use App\Repositories\Interfaces\UnavailabilityRepositoryInterface;
@@ -22,10 +16,6 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
     ) {
     }
 
-    public function allWeekDays()
-    {
-        return WeekDay::all();
-    }
     public function paginateDoctorsWorkSchedules(bool $withExpired = false, bool $withUnactiveDoctors = false, int $perPage = 10)
     {
         return WorkSchedule::whereHas('doctorWorkSchedule')
@@ -97,21 +87,6 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
             ->orderBy('created_at', 'asc')
             ->get();
     }
-    public function findCurrentMedicalCenterWorkSchedule($failIfNotExists = true): WorkSchedule|null
-    {
-        $today = Carbon::today();
-        $query = WorkSchedule::query()
-            ->where('type', WorkScheduleTypeEnum::MEDICAL_CENTER->value)
-            ->where('effective_from_date', '<=', $today)
-            ->where(function ($q) use ($today) {
-                $q->whereNull('effective_to_date')
-                    ->orWhere('effective_to_date', '>=', $today);
-            });
-
-        return $failIfNotExists ?
-            $query->firstOrFail() :
-            $query->first();
-    }
     public function findOldestMedicalCenterWorkSchedule(bool $considerExpiration = true, $failIfNotExists = true): WorkSchedule|null
     {
         $today = Carbon::today();
@@ -143,16 +118,6 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
             ->groupBy('day_work_times.weekday_id')
             ->get();
     }
-    public function findLastMedicalCenterWorkSchedule($failIfNotExists = true): WorkSchedule|null
-    {
-        $q = WorkSchedule::query()
-            ->where('type', WorkScheduleTypeEnum::MEDICAL_CENTER->value)
-            ->whereNull('effective_to_date');
-
-        return $failIfNotExists ?
-            $q->firstOrFail() :
-            $q->first();
-    }
     public function findLastDoctorWorkSchedule($failIfNotExists = true, int $doctorId): WorkSchedule|null
     {
         $query = WorkSchedule::query()
@@ -165,40 +130,18 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
     public function updateLastWorkScheduleExpireDate(string $effectiveToDate, WorkScheduleTypeEnum $type, int $makerId): bool
     {
         $workSchedule = ($type == WorkScheduleTypeEnum::MEDICAL_CENTER) ?
-            $this->findLastMedicalCenterWorkSchedule(false) :
+            // Find last medical center work schedule 
+            WorkSchedule::where('type', WorkScheduleTypeEnum::MEDICAL_CENTER->value)
+                ->whereNull('effective_to_date')
+                ->first() :
             $this->findLastDoctorWorkSchedule(false, $makerId);
+
         if (!$workSchedule)
             return true;
 
         return $workSchedule->update([
             'effective_to_date' => $effectiveToDate
         ]) > 0;
-    }
-    public function findWorkSchedule(int $id, $failIfNotExists = true): WorkSchedule|null
-    {
-        return $failIfNotExists ? WorkSchedule::findOrFail($id) : WorkSchedule::find($id);
-    }
-    public function createWorkSchedule(WorkScheduleDTO $dto): WorkSchedule
-    {
-        return WorkSchedule::create($dto->toArray());
-    }
-    public function createDayWorkTime(DayWorkTimeDTO $dto): DayWorkTime
-    {
-        return DayWorkTime::create($dto->toArray());
-    }
-    public function createDoctorWorkSchedule(int $workScheduleId, int $doctorId): DoctorWorkSchedule
-    {
-        return DoctorWorkSchedule::create([
-            'doctor_id' => $doctorId,
-            'work_schedule_id' => $workScheduleId,
-        ]);
-    }
-    public function createMedicalCenterWorkSchedule(int $workScheduleId, int $madeByAdminId): MedicalCenterWorkSchedule
-    {
-        return MedicalCenterWorkSchedule::create([
-            'work_schedule_id' => $workScheduleId,
-            'made_by_admin_id' => $madeByAdminId,
-        ]);
     }
     public function allAvailableTimesToBook(string $dateOfDay, int $doctorId, bool $failIfScheduleNotExists = true)
     {
@@ -231,10 +174,5 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
         return $returned ?
             $returned->dayWorkTimes :
             Collection::empty();
-    }
-    public function getWeekDayId(string $dateOfDay, $failIfWeekDayNotExists = true): int
-    {
-        $query = WeekDay::query()->where('name', Carbon::parse($dateOfDay)->dayName);
-        return $failIfWeekDayNotExists ? $query->valueOrFail('id') : $query->value('id');
     }
 }

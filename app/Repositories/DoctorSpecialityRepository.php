@@ -34,10 +34,6 @@ class DoctorSpecialityRepository extends Repository implements DoctorSpecialityR
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
     }
-    public function create(DoctorSpecialityDTO $dto): DoctorSpeciality
-    {
-        return DoctorSpeciality::create($dto->toArray());
-    }
     public function update(DoctorSpecialityDTOUpdate $dto, int $id): bool
     {
         $record = $this->find($id);
@@ -48,29 +44,9 @@ class DoctorSpecialityRepository extends Repository implements DoctorSpecialityR
 
         return $record->save();
     }
-    public function delete(int $id): bool
-    {
-        return $this->find($id)->delete() > 0;
-    }
-    public function exists(
-        int $doctorId,
-        int $specialityId,
-    ): bool {
-        return DoctorSpeciality::where('doctor_id', $doctorId)
-            ->where('speciality_id', $specialityId)
-            ->exists();
-    }
 
-    public function allForDoctor(int $doctorId)
-    {
-        return DoctorSpeciality::query()
-            ->with('speciality:id,name')
-            ->where('doctor_id', $doctorId)
-            ->get();
-    }
     public function allForSpeciality(int $specialityId, bool $activeDoctorsOnly)
     {
-
         return DoctorSpeciality::query()
             ->when($activeDoctorsOnly, fn($q) => $q->whereHas(
                 'doctor',

@@ -4,7 +4,6 @@ namespace App\Repositories;
 
 use App\Models\Speciality;
 use App\Repositories\Interfaces\SpecialityRepositoryInterface;
-use DB;
 
 class SpecialityRepository extends Repository implements SpecialityRepositoryInterface
 {
@@ -23,10 +22,6 @@ class SpecialityRepository extends Repository implements SpecialityRepositoryInt
             ]);
 
         return $included;
-    }
-    public function add(array $specialityData): Speciality
-    {
-        return Speciality::create($specialityData);
     }
     public function paginate(
         int $perPage = 10,
@@ -50,11 +45,6 @@ class SpecialityRepository extends Repository implements SpecialityRepositoryInt
         return $failIfNotExists ?
             $query->findOrFail($id) :
             $query->find($id);
-    }
-
-    public function delete(Speciality &$speciality): bool
-    {
-        return $speciality->delete() > 0;
     }
 
 }

@@ -6,6 +6,7 @@ use App\DTOs\Speciality\SpecialityDTO;
 use App\DTOs\Speciality\SpecialityDTOUpdate;
 use App\Enums\UserRoleEnum;
 use App\GeneralClasses\Response;
+use App\Models\Speciality;
 use App\Repositories\Interfaces\SpecialityRepositoryInterface;
 
 class SpecialityService extends Service
@@ -51,7 +52,7 @@ class SpecialityService extends Service
         return new Response(
             true,
             Response::messageToArray('Speciality added successfully'),
-            $this->specialityRepository->add($dto->toArray()),
+            Speciality::create($dto->toArray()),
             201
         );
     }
@@ -90,19 +91,19 @@ class SpecialityService extends Service
     {
         $speciality = $this->specialityRepository->find($id);
 
-        if (!$this->specialityRepository->delete($speciality))
-            return new Response(
+        return ($speciality->delete() <= 0) ?
+            new Response(
                 false,
                 Response::messageToArray('Failed to delete speciality, please try again'),
                 null,
                 500
+            ) :
+            new Response(
+                true,
+                null,
+                null,
+                204
             );
-        return new Response(
-            true,
-            null,
-            null,
-            204
-        );
     }
 
 }

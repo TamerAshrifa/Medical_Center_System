@@ -2,10 +2,8 @@
 
 namespace App\Repositories;
 
-use App\DTOs\Appointment\AppointmentDTO;
 use App\Enums\AppointmentStatusEnum;
 use App\Models\Appointment;
-use App\Models\Doctor;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use Carbon\Carbon;
 
@@ -83,23 +81,7 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
 
         return $this->find(true, false, false, $id)->update($updateArray) > 0;
     }
-    public function create(AppointmentDTO $dto): Appointment
-    {
-        return Appointment::create(array_merge($dto->toArray(), [
-            'booking_key' => $dto->doctor_id . ' - ' . $dto->datetime,
-        ]));
-    }
-    public function exists(int $doctorId, string $datetime, AppointmentStatusEnum $status): bool
-    {
-        return Appointment::where('doctor_id', $doctorId)
-            ->where('datetime', $datetime)
-            ->where('status', $status->value)
-            ->exists();
-    }
-    public function isAttended(int $id): bool
-    {
-        return Appointment::where('id', $id)->whereHas('visit')->exists();
-    }
+
     public function getBookedAppointmentsOfDoctorInDate(string $dateOfDay, int $doctorId)
     {
         return Appointment::query()
@@ -160,12 +142,5 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
                 'status' => AppointmentStatusEnum::CANCELLED_BY_DOCTOR->value,
                 'booking_key' => null,
             ]);
-    }
-    public function doctorAppointmentDuration(int $doctorId, bool $failIfDoctorNotExists = true): int
-    {
-        $query = Doctor::query()->where('id', $doctorId);
-        return $failIfDoctorNotExists ?
-            $query->valueOrFail('appointment_duration') :
-            $query->value('appointment_duration');
     }
 }

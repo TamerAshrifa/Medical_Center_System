@@ -5,6 +5,7 @@ namespace App\Services;
 use App\DTOs\PatientComplaint\PatientComplaintDTO;
 
 use App\GeneralClasses\Response;
+use App\Models\PatientComplaint;
 use App\Repositories\Interfaces\PatientComplaintRepositoryInterface;
 
 class PatientComplaintService extends Service
@@ -36,7 +37,7 @@ class PatientComplaintService extends Service
         return new Response(
             true,
             null,
-            $this->patientComplaintRepository->find(true, $id),
+            PatientComplaint::findOrFail($id),
         );
     }
     public function create(PatientComplaintDTO $dto): Response
@@ -44,7 +45,7 @@ class PatientComplaintService extends Service
         return new Response(
             true,
             Response::messageToArray('Complaint was made successfully, you will be notified when the admins reply to you'),
-            $this->patientComplaintRepository->create($dto),
+            PatientComplaint::create($dto->toArray()),
             201
         );
     }

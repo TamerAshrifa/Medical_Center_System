@@ -6,8 +6,13 @@ use App\DTOs\DayWorkTime\DayWorkTimeDTO;
 use App\DTOs\WorkScheduleDTO\WorkScheduleDTO;
 use App\Enums\UserRoleEnum;
 use App\Enums\WorkScheduleTypeEnum;
-
 use App\GeneralClasses\Response;
+use App\Models\DayWorkTime;
+use App\Models\DoctorWorkSchedule;
+use App\Models\MedicalCenterWorkSchedule;
+use App\Models\User;
+use App\Models\WeekDay;
+use App\Models\WorkSchedule;
 use App\Repositories\Interfaces\SchedulingRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use Carbon\Carbon;
@@ -26,7 +31,7 @@ class SchedulingService extends Service
         return new Response(
             true,
             null,
-            $this->schedulingRepository->allWeekDays()
+            WeekDay::all()
         );
     }
     public function paginateDoctorsWorkSchedules(bool $withExpired, bool $withUnactiveDoctors): Response
@@ -121,24 +126,30 @@ class SchedulingService extends Service
             if (!$isUpdated)
                 throw new \Exception('Failed to update last work schedule, please try again');
 
-            $workSchedule = $this->schedulingRepository->createWorkSchedule(WorkScheduleDTO::fromRequest([
+            $workSchedule = WorkSchedule::create(WorkScheduleDTO::fromRequest([
                 'effective_from_date' => $segment['effective_from_date'],
                 'type' => $workScheduleDTO->type
-            ]));
+            ])->toArray());
             if (!$workSchedule)
                 throw new \Exception('Failed to create work schedule, please try again');
 
             $createdChildRecord =
                 ($workScheduleDTO->type == WorkScheduleTypeEnum::DOCTOR) ?
-                $this->schedulingRepository->createDoctorWorkSchedule($workSchedule->id, $makerId) :
-                $this->schedulingRepository->createMedicalCenterWorkSchedule($workSchedule->id, $makerId);
+                DoctorWorkSchedule::create([
+                    'doctor_id' => $makerId,
+                    'work_schedule_id' => $workSchedule->id,
+                ]) :
+                MedicalCenterWorkSchedule::create([
+                    'work_schedule_id' => $workSchedule->id,
+                    'made_by_admin_id' => $makerId,
+                ]);
 
             if (!$createdChildRecord)
                 throw new \Exception('Failed to create work schedule, please try again');
 
             foreach ($segment['dayWorkTimesDTOsArray'] as $dayWorkTimeDTO) {
                 $dayWorkTimeDTO->work_schedule_id = $workSchedule->id;
-                $createdRecord = $this->schedulingRepository->createDayWorkTime($dayWorkTimeDTO);
+                $createdRecord = DayWorkTime::create($dayWorkTimeDTO->toArray());
                 if (!$createdRecord)
                     throw new \Exception('Failed to create work schedule, please try again');
             }
@@ -154,21 +165,28 @@ class SchedulingService extends Service
         if (!$isUpdated)
             throw new \Exception('Failed to update last work schedule, please try again');
 
-        $workSchedule = $this->schedulingRepository->createWorkSchedule($workScheduleDTO);
+        $workSchedule = WorkSchedule::create($workScheduleDTO->toArray());
         if (!$workSchedule)
             throw new \Exception('Failed to create work schedule, please try again');
 
         $createdRecord =
             ($workScheduleDTO->type == WorkScheduleTypeEnum::DOCTOR) ?
-            $this->schedulingRepository->createDoctorWorkSchedule($workSchedule->id, $makerId) :
-            $this->schedulingRepository->createMedicalCenterWorkSchedule($workSchedule->id, $makerId);
+            DoctorWorkSchedule::create([
+                'doctor_id' => $makerId,
+                'work_schedule_id' => $workSchedule->id,
+            ]) :
+            MedicalCenterWorkSchedule::create([
+                'work_schedule_id' => $workSchedule->id,
+                'made_by_admin_id' => $makerId,
+            ]);
+
 
         if (!$createdRecord)
             throw new \Exception('Failed to create work schedule, please try again');
 
         foreach ($dayWorkTimeDTOs as $dayWorkTimeDTO) {
             $dayWorkTimeDTO->work_schedule_id = $workSchedule->id;
-            $createdRecord = $this->schedulingRepository->createDayWorkTime($dayWorkTimeDTO);
+            $createdRecord = DayWorkTime::create($dayWorkTimeDTO->toArray());
             if (!$createdRecord)
                 throw new \Exception('Failed to create work schedule, please try again');
         }
@@ -188,7 +206,7 @@ class SchedulingService extends Service
                 );
             }
 
-        $user = $this->userRepository->find($makerId);
+        $user = User::findOrFail($makerId);
 
         DB::transaction(function () use ($dto, $dayWorkTimeDTOs, $makerId, $user) {
             if ($user->role == UserRoleEnum::DOCTOR)
@@ -213,7 +231,7 @@ class SchedulingService extends Service
         return new Response(
             true,
             null,
-            $this->schedulingRepository->findWorkSchedule($id, $failIfNotExists)
+            $failIfNotExists ? WorkSchedule::findOrFail($id) : WorkSchedule::find($id)
         );
     }
 

@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\DTOs\User\UserDTO;
 use App\DTOs\User\UserDTOUpdate;
-
 use App\GeneralClasses\Response;
+use App\Models\User;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 
 class UserService extends Service
@@ -18,7 +18,7 @@ class UserService extends Service
 
     public function paginate(): Response
     {
-        $records = $this->userRepository->paginate($this->perPage);
+        $records = User::orderBy('created_at', 'desc')->paginate($this->perPage);
         return new Response(
             true,
             $this->paginationMessage($records),
@@ -39,7 +39,7 @@ class UserService extends Service
         return new Response(
             true,
             null,
-            $this->userRepository->find($id)
+            User::findOrFail($id)
         );
     }
     public function update(int $id, UserDTOUpdate $userDTO): Response
@@ -56,7 +56,7 @@ class UserService extends Service
     }
     public function delete(int $id): Response
     {
-        return $this->userRepository->delete($id) ?
+        return $this->userRepository->$this->deleteByObject(User::findOrFail($id)) ?
             new Response(true, null, null, 204) :
             new Response(
                 false,

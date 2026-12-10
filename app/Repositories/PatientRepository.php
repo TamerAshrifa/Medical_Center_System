@@ -15,10 +15,6 @@ class PatientRepository extends Repository implements PatientRepositoryInterface
     ) {
     }
 
-    public function add(array $patientData): Patient
-    {
-        return Patient::create($patientData);
-    }
     public function paginate(int $perPage = 10)
     {
         return Patient::query()
@@ -28,20 +24,6 @@ class PatientRepository extends Repository implements PatientRepositoryInterface
             ])
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
-    }
-    public function findWithUser(int $id, bool $failIfNotExists = true): Patient
-    {
-        $query = Patient::query()
-            ->with('user:id,first_name,last_name');
-        return $failIfNotExists ?
-            $query->findOrFail($id) :
-            $query->find($id);
-    }
-    public function find(int $id, bool $failIfNotExists = true): Patient
-    {
-        return $failIfNotExists ?
-            Patient::findOrFail($id) :
-            Patient::find($id);
     }
     public function delete(Patient $patient): bool
     {

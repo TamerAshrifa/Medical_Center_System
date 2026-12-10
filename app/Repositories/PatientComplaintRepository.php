@@ -2,7 +2,6 @@
 
 namespace App\Repositories;
 
-use App\DTOs\PatientComplaint\PatientComplaintDTO;
 use App\Enums\PatientComplaintStatusEnum;
 use App\Models\PatientComplaint;
 use App\Repositories\Interfaces\PatientComplaintRepositoryInterface;
@@ -32,14 +31,6 @@ class PatientComplaintRepository extends Repository implements PatientComplaintR
             ->get();
     }
 
-    public function find($failIfNotExists = true, int $id): PatientComplaint|null
-    {
-        return $failIfNotExists ? PatientComplaint::findOrFail($id) : PatientComplaint::find($id);
-    }
-    public function create(PatientComplaintDTO $dto): PatientComplaint
-    {
-        return PatientComplaint::create($dto->toArray());
-    }
     public function makePatientComplaintReviewed(string $reply, int $reviewedByAdminId, int $id): bool
     {
         return PatientComplaint::findOrFail($id)->update([

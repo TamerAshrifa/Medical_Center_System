@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\DTOs\Unavailability\UnavailabilityDTO;
 use App\Enums\UnavailabilityTypeEnum;
-
 use App\GeneralClasses\Response;
 use App\Mail\DoctorApologizeToPatientsMail;
 use App\Mail\MedicalCenterApologizeToDoctorsMail;
 use App\Mail\MedicalCenterApologizeToPatientsMail;
+use App\Models\DoctorUnavailability;
+use App\Models\MedicalCenterUnavailability;
+use App\Models\Unavailability;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use App\Repositories\Interfaces\DoctorRepositoryInterface;
 use App\Repositories\Interfaces\UnavailabilityRepositoryInterface;
@@ -100,13 +102,19 @@ class UnavailabilityService extends Service
         }
 
         DB::transaction(function () use ($dto, $makerId, $unavailabilityStartDate, $unavailabilityEndDate) {
-            $unavailability = $this->unavailabilityRepository->createUnavailability($dto);
+            $unavailability = Unavailability::create($dto->toArray());
 
             if ($dto->type == UnavailabilityTypeEnum::DOCTOR) {
-                $this->unavailabilityRepository->createDoctorUnavailability($unavailability->id, $makerId);
+                DoctorUnavailability::create([
+                    'unavailability_id' => $unavailability->id,
+                    'doctor_id' => $makerId,
+                ]);
                 $this->appointmentRepository->cancelByDoctorAllDoctorPendingAppointmentsEmailsInDateRange($unavailabilityStartDate, $unavailabilityEndDate, $makerId);
             } else {
-                $this->unavailabilityRepository->createMedicalCenterUnavailability($unavailability->id, $makerId);
+                MedicalCenterUnavailability::create([
+                    'unavailability_id' => $unavailability->id,
+                    'made_by_admin_id' => $makerId,
+                ]);
                 $this->appointmentRepository->cancelByMedicalCenterAllPendingAppointmentsEmailsInDateRange($unavailabilityStartDate, $unavailabilityEndDate);
             }
         });

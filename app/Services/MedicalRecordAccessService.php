@@ -54,7 +54,7 @@ class MedicalRecordAccessService extends Service
                 Response::messageToArray('This access permission was already granted'),
             );
         }
-        $this->medicalRecordAccessRepository->create($dto);
+        MedicalRecordAccess::create($dto->toArray());
         return new Response(
             true,
             Response::messageToArray('Permission was granted successfully'),
@@ -75,19 +75,17 @@ class MedicalRecordAccessService extends Service
             );
         }
 
-        $wasUnactivated = $this->medicalRecordAccessRepository->unactive($id);
-        if (!$wasUnactivated) {
-            return new Response(
+        return
+            MedicalRecordAccess::findOrFail($id)->update(['is_active' => false]) > 0 ?
+            new Response(
                 false,
                 Response::messageToArray('Permission wasn\'t revoked, please try again'),
                 null,
                 500
+            ) :
+            new Response(
+                true,
+                Response::messageToArray('Permission was revoked successfully'),
             );
-        }
-
-        return new Response(
-            true,
-            Response::messageToArray('Permission was revoked successfully'),
-        );
     }
 }

@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\DTOs\Visit\VisitDTOUpdate;
-
 use App\GeneralClasses\Response;
+use App\Models\Visit;
 use App\Repositories\Interfaces\VisitRepositoryInterface;
 
 class VisitService extends Service
@@ -54,7 +54,7 @@ class VisitService extends Service
     }
     public function update(VisitDTOUpdate $dto, int $id): Response
     {
-        $didUpdate = $this->visitRepositoryInterface->update($dto, $id);
+        $didUpdate = Visit::findOrFail($id)->update($dto->toArray());
         if (!$didUpdate)
             return new Response(
                 false,

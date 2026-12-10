@@ -9,6 +9,8 @@ use App\Enums\AppointmentStatusEnum;
 use App\GeneralClasses\Response;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Visit;
+use App\Models\WeekDay;
 use App\Repositories\Interfaces\AppointmentRepositoryInterface;
 use App\Repositories\Interfaces\UnavailabilityRepositoryInterface;
 use App\Repositories\SchedulingRepository;
@@ -57,11 +59,10 @@ class AppointmentService extends Service
     public function create(AppointmentDTO $dto): Response
     {
         if (
-            $this->appointmentRepository->exists(
-                $dto->doctor_id,
-                $dto->datetime,
-                AppointmentStatusEnum::PENDING
-            )
+            Appointment::where('doctor_id', $dto->doctor_id)
+                ->where('datetime', $dto->datetime)
+                ->where('status', AppointmentStatusEnum::PENDING)
+                ->exists()
         ) {
             return new Response(
                 false,
@@ -112,7 +113,9 @@ class AppointmentService extends Service
         return new Response(
             true,
             Response::messageToArray('Appointment booked successfully'),
-            $this->appointmentRepository->create($dto),
+            Appointment::create(array_merge($dto->toArray(), [
+                'booking_key' => $dto->doctor_id . ' - ' . $dto->datetime,
+            ])),
             201
         );
     }
@@ -160,7 +163,10 @@ class AppointmentService extends Service
     }
     public function makeAppointmentAttended(VisitDTO $dto): Response
     {
-        if ($this->appointmentRepository->isAttended($dto->appointment_id)) {
+        // Checking if the appointment was already made attended, if yes, then return a response to the user
+        if (
+            Appointment::where('id', $dto->appointment_id)->whereHas('visit')->exists()
+        ) {
             return new Response(
                 true,
                 Response::messageToArray('This appointment was already made attended'),
@@ -171,7 +177,7 @@ class AppointmentService extends Service
         DB::transaction(function () use ($dto) {
             $this->appointmentRepository->updateAppointmentStatus(AppointmentStatusEnum::ATTENDED, $dto->appointment_id);
 
-            $createdVisitId = $this->visitRepository->create($dto)->id;
+            $createdVisitId = Visit::create($dto->toArray())->id;
 
             $appointment = Appointment::findOrFail($dto->appointment_id, ['patient_id', 'doctor_id']);
 
@@ -206,7 +212,8 @@ class AppointmentService extends Service
             );
 
         $dayWorkTime = null;
-        $idOfDay = $this->schedulingRepository->getWeekDayId($dateOfDay);
+
+        $idOfDay = WeekDay::query()->where('name', Carbon::parse($dateOfDay)->dayName)->valueOrFail('id');
         foreach ($dayWorkTimes as $day)
             if ($day->weekday_id == $idOfDay) {
                 $dayWorkTime = $day;
@@ -219,7 +226,7 @@ class AppointmentService extends Service
                 Response::messageToArray('Sorry, doctor is not available on the specified day'),
             );
 
-        $appointment_duration = $this->appointmentRepository->doctorAppointmentDuration($doctorId);
+        $appointment_duration = Doctor::where('id', $doctorId)->valueOrFail('appointment_duration');
         $dayTime = $dayWorkTime->start_time->copy();
         $availableTimes = [];
 

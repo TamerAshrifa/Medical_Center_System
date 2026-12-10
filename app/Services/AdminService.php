@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Enums\UserRoleEnum;
 use App\GeneralClasses\Response;
+use App\Jobs\MonthlyReportJob;
+use App\Models\Admin;
 use App\Models\MonthlyReport;
+use App\Models\User;
 use App\Repositories\Interfaces\AdminRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use DB;
@@ -28,7 +31,7 @@ class AdminService extends Service
 
     public function add(int $added_by_admin_id, int $user_id): Response
     {
-        $user = $this->userRepository->find($user_id);
+        $user = User::findOrFail($user_id);
         if ($user->role != null)
             return new Response(
                 false,
@@ -42,7 +45,10 @@ class AdminService extends Service
             function () use ($user, &$addedAdmin, $added_by_admin_id, $user_id) {
                 $user->role = UserRoleEnum::ADMIN;
                 $user->save();
-                $addedAdmin = $this->adminRepository->add($added_by_admin_id, $user_id);
+                $addedAdmin = Admin::create([
+                    'user_id' => $user_id,
+                    'added_by_admin_id' => $added_by_admin_id,
+                ]);
             }
         );
 
@@ -56,7 +62,7 @@ class AdminService extends Service
 
     public function unactive(int $id): Response
     {
-        $wasUnactivated = $this->adminRepository->unactive($id);
+        $wasUnactivated = Admin::where('id', $id)->update(['is_active' => false]) > 0;
         if (!$wasUnactivated) {
             return new Response(
                 false,
@@ -74,7 +80,7 @@ class AdminService extends Service
 
     public function activate(int $id): Response
     {
-        $wasActivated = $this->adminRepository->activate($id);
+        $wasActivated = Admin::where('id', $id)->update(['is_active' => true]) > 0;
         if (!$wasActivated) {
             return new Response(
                 false,
@@ -92,16 +98,7 @@ class AdminService extends Service
 
     public function createMonthlyReport(string $dateOfMonth, int $idOfRequesterAdmin): Response
     {
-        $didSucceed = $this->adminRepository->monthlyReport($dateOfMonth, $idOfRequesterAdmin);
-
-        if (!$didSucceed) {
-            return new Response(
-                false,
-                Response::messageToArray('Monthly report generation failed, please try again'),
-                null,
-                500
-            );
-        }
+        MonthlyReportJob::dispatch($dateOfMonth, $idOfRequesterAdmin);
 
         return new Response(
             true,

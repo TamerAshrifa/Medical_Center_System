@@ -6,7 +6,6 @@ use App\Models\Speciality;
 
 interface SpecialityRepositoryInterface extends RepositoryInterface
 {
-    public function add(array $specialityData): Speciality;
     public function paginate(
         int $perPage = 10,
         bool $withAdderAdmin = false,
@@ -18,6 +17,4 @@ interface SpecialityRepositoryInterface extends RepositoryInterface
         bool $withDoctors = false,
         bool $failIfNotExists = true,
     ): Speciality;
-
-    public function delete(Speciality &$speciality): bool;
 }

@@ -112,7 +112,7 @@ class OtpService extends Service
         $otpRecord = Otp::where('email', $email)
             ->where('otp_code', hash_hmac('sha256', $otpCode, config('app.key')))
             ->first();
-        $user = $this->repo_User->findByEmail($email, false);
+        $user = User::where('email', $email)->first();
 
         if ($otpRecord == null || $user == null) {
             return new Response(

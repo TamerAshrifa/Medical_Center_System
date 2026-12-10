@@ -3,7 +3,9 @@
 namespace App\Http\Requests\WorkScheduleController;
 
 use App\Enums\UserRoleEnum;
+use App\Enums\WorkScheduleTypeEnum;
 use App\Models\Appointment;
+use App\Models\WorkSchedule;
 use App\Repositories\Interfaces\SchedulingRepositoryInterface;
 use Carbon\Carbon;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -60,7 +62,9 @@ class StoreWorkScheduleRequest extends FormRequest
         }
 
         $lastWorkSchedule = $user->role === UserRoleEnum::ADMIN ?
-            $schedulingRepository->findLastMedicalCenterWorkSchedule(false) :
+            WorkSchedule::where('type', WorkScheduleTypeEnum::MEDICAL_CENTER->value)
+                ->whereNull('effective_to_date')
+                ->first() :
             $schedulingRepository->findLastDoctorWorkSchedule(false, $user->doctor->id);
         if ($lastWorkSchedule && $this->has('effective_from_date')) {
             $effective_from_date = \DateTime::createFromFormat('Y-m-d', $this->input('effective_from_date'));

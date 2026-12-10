@@ -14,7 +14,6 @@ use App\Repositories\Interfaces\MedicalRecordAccessRepositoryInterface;
 use App\Repositories\Interfaces\PatientComplaintRepositoryInterface;
 use App\Repositories\Interfaces\PatientRepositoryInterface;
 use App\Repositories\Interfaces\RepositoryInterface;
-use App\Repositories\Interfaces\ResetPasswordTokenRepositoryInterface;
 use App\Repositories\Interfaces\RoomRepositoryInterface;
 use App\Repositories\Interfaces\SchedulingRepositoryInterface;
 use App\Repositories\Interfaces\SpecialityRepositoryInterface;
@@ -26,7 +25,6 @@ use App\Repositories\MedicalRecordAccessRepository;
 use App\Repositories\PatientComplaintRepository;
 use App\Repositories\PatientRepository;
 use App\Repositories\Repository;
-use App\Repositories\ResetPasswordTokenRepository;
 use App\Repositories\RoomRepository;
 use App\Repositories\SchedulingRepository;
 use App\Repositories\SpecialityRepository;
@@ -71,10 +69,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(
             RepositoryInterface::class,
             Repository::class
-        );
-        $this->app->singleton(
-            ResetPasswordTokenRepositoryInterface::class,
-            ResetPasswordTokenRepository::class
         );
         $this->app->singleton(
             RoomRepositoryInterface::class,

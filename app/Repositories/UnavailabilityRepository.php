@@ -2,10 +2,7 @@
 
 namespace App\Repositories;
 
-use App\DTOs\Unavailability\UnavailabilityDTO;
 use App\Enums\UnavailabilityTypeEnum;
-use App\Models\DoctorUnavailability;
-use App\Models\MedicalCenterUnavailability;
 use App\Models\Unavailability;
 use App\Repositories\Interfaces\UnavailabilityRepositoryInterface;
 use Carbon\Carbon;
@@ -75,27 +72,6 @@ class UnavailabilityRepository extends Repository implements UnavailabilityRepos
             ->where('from_date', '<=', $dateOfDay)
             ->where('to_date', '>=', $dateOfDay)
             ->first();
-    }
-
-    public function createUnavailability(UnavailabilityDTO $dto): Unavailability
-    {
-        return Unavailability::create($dto->toArray());
-    }
-
-    public function createDoctorUnavailability(int $unavailabilityId, int $doctorId): DoctorUnavailability
-    {
-        return DoctorUnavailability::create([
-            'unavailability_id' => $unavailabilityId,
-            'doctor_id' => $doctorId,
-        ]);
-    }
-
-    public function createMedicalCenterUnavailability(int $unavailabilityId, int $madeByAdminId): MedicalCenterUnavailability
-    {
-        return MedicalCenterUnavailability::create([
-            'unavailability_id' => $unavailabilityId,
-            'made_by_admin_id' => $madeByAdminId,
-        ]);
     }
 
     public function isThereConflictWithAnotherUnavailabilityForDoctor(string $startDate, string $endDate, int $doctorId): bool

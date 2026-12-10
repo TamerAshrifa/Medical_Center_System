@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\DTOs\Appointment\AppointmentDTO;
 use App\DTOs\Transfer\TransferDTO;
+use App\Enums\AppointmentStatusEnum;
 use App\GeneralClasses\Response;
 use App\Mail\TransferToDoctorAppointmentChangedMail;
 use App\Mail\TransferToDoctorMail;
 use App\Mail\TransferToPatientMail;
 use App\Models\Doctor;
 use App\Models\Patient;
+use App\Models\Transfer;
 use App\Repositories\Interfaces\TransferRepositoryInterface;
 use Illuminate\Support\Facades\Mail;
 use DB;
@@ -62,12 +64,12 @@ class TransferService extends Service
         return new Response(
             true,
             null,
-            $this->transferRepository->find(true, $id),
+            Transfer::findOrFail($id)
         );
     }
     public function create(TransferDTO $dto): Response
     {
-        $this->transferRepository->create($dto);
+        Transfer::create($dto->toArray());
         Mail::to(Patient::findOrFail($dto->patient_id)->user->email)->queue(new TransferToPatientMail());
 
         return new Response(
@@ -85,7 +87,9 @@ class TransferService extends Service
 
             $createdAppointmentId = $res->data->id;
 
-            $this->transferRepository->assignAppointment($createdAppointmentId, $transferId);
+            Transfer::findOrFail($transferId)->update([
+                'appointment_id' => $createdAppointmentId,
+            ]);
 
             Mail::to(Doctor::findOrFail($dto->doctor_id)->user->email)
                 ->queue($changeAppointment ? new TransferToDoctorAppointmentChangedMail() : new TransferToDoctorMail());
@@ -98,15 +102,22 @@ class TransferService extends Service
     }
     public function makeAnotherAppointmentForTransfer(AppointmentDTO $dto, int $transferId): Response
     {
-        if ($this->transferRepository->isAttended($transferId)) {
+        // Check if the transfer appointment was already attended, if yes, return error
+        if (
+            Transfer::
+                where('id', $transferId)
+                ->whereHas('appointment', fn($q) => $q->where('status', AppointmentStatusEnum::ATTENDED->value))
+                ->exists()
+        )
             return new Response(
                 false,
                 Response::messageToArray('Transfer appointment was already attended, it can\'t be changed'),
                 null,
                 409
             );
-        }
-        $appointmentOfVisit = $this->transferRepository->appointment(false, $transferId);
+
+        $trans = Transfer::find($transferId);
+        $appointmentOfVisit = $trans ? $trans->appointment : null;
         if ($appointmentOfVisit) {
             $res = $this->appointmentService->cancel($appointmentOfVisit->id);
             if ($res->did_succeed != true)

@@ -2,8 +2,6 @@
 
 namespace App\Repositories;
 
-use App\DTOs\Visit\VisitDTO;
-use App\DTOs\Visit\VisitDTOUpdate;
 use App\Models\Visit;
 use App\Repositories\Interfaces\VisitRepositoryInterface;
 
@@ -53,13 +51,5 @@ class VisitRepository extends Repository implements VisitRepositoryInterface
                 'appointment.doctor.user:id,first_name,last_name',
             ]));
         return $failIfNotExists ? $query->findOrFail($id) : $query->find($id);
-    }
-    public function create(VisitDTO $dto): Visit
-    {
-        return Visit::create($dto->toArray());
-    }
-    public function update(VisitDTOUpdate $dto, int $id): bool
-    {
-        return Visit::findOrFail($id)->update($dto->toArray());
     }
 }

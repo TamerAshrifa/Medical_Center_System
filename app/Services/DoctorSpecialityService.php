@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\DTOs\DoctorSpeciality\DoctorSpecialityDTO;
 use App\DTOs\DoctorSpeciality\DoctorSpecialityDTOUpdate;
-
 use App\GeneralClasses\Response;
+use App\Models\DoctorSpeciality;
 use App\Repositories\Interfaces\DoctorSpecialityRepositoryInterface;
 
 class DoctorSpecialityService extends Service
@@ -30,7 +30,10 @@ class DoctorSpecialityService extends Service
         return new Response(
             true,
             null,
-            $this->doctorSpecialityRepository->allForDoctor($doctorId)
+            DoctorSpeciality::query()
+                ->with('speciality:id,name')
+                ->where('doctor_id', $doctorId)
+                ->get()
         );
     }
     public function allForSpeciality(int $specialityId, bool $activeDoctorsOnly): Response
@@ -43,7 +46,11 @@ class DoctorSpecialityService extends Service
     }
     public function create(DoctorSpecialityDTO $dto): Response
     {
-        if ($this->doctorSpecialityRepository->exists($dto->doctor_id, $dto->speciality_id)) {
+        if (
+            DoctorSpeciality::where('doctor_id', $dto->doctor_id)
+                ->where('speciality_id', $dto->speciality_id)
+                ->exists()
+        ) {
             return new Response(
                 false,
                 Response::messageToArray('Speciality already exists'),
@@ -55,7 +62,7 @@ class DoctorSpecialityService extends Service
         return new Response(
             true,
             Response::messageToArray('Speciality added successfully'),
-            $this->doctorSpecialityRepository->create($dto),
+            DoctorSpeciality::create($dto->toArray()),
             201
         );
     }
@@ -86,7 +93,7 @@ class DoctorSpecialityService extends Service
     }
     public function delete(int $id): Response
     {
-        return $this->doctorSpecialityRepository->delete($id) ?
+        return $this->doctorSpecialityRepository->find($id)->delete() > 0 ?
             new Response(true, null, null, 204) :
             new Response(
                 false,

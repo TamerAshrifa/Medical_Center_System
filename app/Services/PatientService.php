@@ -5,8 +5,8 @@ namespace App\Services;
 use App\DTOs\Patient\PatientDTO;
 use App\DTOs\Patient\PatientDTOUpdate;
 use App\Enums\UserRoleEnum;
-
 use App\GeneralClasses\Response;
+use App\Models\Patient;
 use App\Models\User;
 use App\Repositories\Interfaces\PatientRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
@@ -39,7 +39,7 @@ class PatientService extends Service
             function () use ($user, &$addedPatient, $dto) {
                 $user->role = UserRoleEnum::PATIENT;
                 $user->save();
-                $addedPatient = $this->patientRepository->add($dto->toArray());
+                $addedPatient = Patient::create($dto->toArray());
             }
         );
 
@@ -55,12 +55,12 @@ class PatientService extends Service
         return new Response(
             true,
             null,
-            $this->patientRepository->findWithUser($id),
+            Patient::with('user:id,first_name,last_name')->findOrFail($id)
         );
     }
     public function update(PatientDTOUpdate $dto, int $id): Response
     {
-        $patient = $this->patientRepository->find($id);
+        $patient = Patient::findOrFail($id);
         $patientArray = $dto->toArray();
         $patient->fill($patientArray);
         if (!$patient->isDirty()) {
@@ -79,7 +79,7 @@ class PatientService extends Service
     }
     public function delete(int $id): Response
     {
-        $patient = $this->patientRepository->findWithUser($id);
+        $patient = Patient::with('user:id,first_name,last_name')->findOrFail($id);
 
         $user = $patient->user;
         if ($user == null) {

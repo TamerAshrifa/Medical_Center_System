@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OtpTypeEnum;
 
 use App\GeneralClasses\Response;
+use App\Models\User;
 use App\Repositories\Interfaces\ResetPasswordTokenRepositoryInterface;
 use Carbon\Carbon;
 use App\DTOs\User\UserDTO;
@@ -39,8 +40,9 @@ class AuthService extends Service
     }
     public function login(string $emailOrUsername, string $password): Response
     {
-        $user = $this->userRepo->findByEmailOrUsername($emailOrUsername, false);
-
+        $user = User::where('email', $emailOrUsername)
+            ->orWhere('username', $emailOrUsername)
+            ->first();
         if ($user == null || !Hash::check($password, $user->password)) {
             return new Response(
                 false,
@@ -74,7 +76,7 @@ class AuthService extends Service
     }
     public function forgotPassword(string $email): Response
     {
-        $user = $this->userRepo->findByEmail($email, false);
+        $user = User::where('email', $email)->first();
 
         if ($user == null) {
             return new Response(
@@ -91,7 +93,7 @@ class AuthService extends Service
     }
     public function resetPassword(array $data): Response
     {
-        $resetTokenRecord = $this->resetPasswordTokenRepo->find($data['email']);
+        $resetTokenRecord = DB::table('password_reset_tokens')->where('email', $data['email'])->first();
         if ($resetTokenRecord == null || $resetTokenRecord->token != $data['reset_token']) {
             return new Response(
                 false,
@@ -106,10 +108,10 @@ class AuthService extends Service
                 function () use ($data, $resetTokenRecord, &$response) {
                     if (Carbon::now()->gt(Carbon::parse($resetTokenRecord->created_at)->addMinutes(10))) {
 
-                        if (!$this->resetPasswordTokenRepo->delete($data['email']))
+                        if (DB::table('password_reset_tokens')->where('email', $data['email'])->delete() <= 0)
                             throw new \LogicException('Fail to delete the reset-token, please try again');
 
-                        $user = $this->userRepo->findByEmail($data['email']);
+                        $user = User::where('email', $data['email'])->firstOrFail();
 
                         $response = $this->otpService->sendOtpToUser($user->email, $user->id, OtpTypeEnum::FORGOT_PASSWORD);
                         if (!$response->did_succeed)
@@ -122,17 +124,17 @@ class AuthService extends Service
                             400
                         );
                     }
-                    if (!$this->resetPasswordTokenRepo->delete($data['email']))
+
+                    if (DB::table('password_reset_tokens')->where('email', $data['email'])->delete() <= 0)
                         throw new \LogicException('Fail, please try again');
 
-                    if (!$this->userRepo->resetPassword($data['email'], Hash::make($data['new_password'])))
+                    if (User::where('email', $data['email'])->update(['password' => Hash::make($data['new_password'])]) <= 0)
                         throw new \LogicException('Failed to reset user password, please try again');
 
-                    if (!$this->userRepo->deleteAllTokens($data['email']))
+                    if (DB::transaction(fn() => User::where('email', $data['email'])->firstOrFail()->tokens()->delete()) <= 0)
                         throw new \LogicException('Failed to delete user tokens, please try again');
 
-                    $user = $this->userRepo->findByEmail($data['email']);
-
+                    $user = User::where('email', $data['email'])->firstOrFail();
                     $message = $user->role == null ?
                         'Your password was updated successfully, now please complete your registration by filling the required patient data' :
                         'Your password was updated successfully, you are now logged in';
@@ -156,17 +158,16 @@ class AuthService extends Service
     }
     public function logout(): Response
     {
-        if (!$this->userRepo->logout(Auth::id()))
-            return new Response(
+        return (User::findOrFail(Auth::id())->currentAccessToken()->delete() <= 0) ?
+            new Response(
                 false,
                 Response::messageToArray('Failed to logout user'),
                 null,
                 500
+            ) :
+            new Response(
+                true,
+                Response::messageToArray('User logged-out successfully'),
             );
-
-        return new Response(
-            true,
-            Response::messageToArray('User logged-out successfully'),
-        );
     }
 }

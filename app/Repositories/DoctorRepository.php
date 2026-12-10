@@ -6,7 +6,6 @@ use App\Enums\UserRoleEnum;
 use App\Models\Doctor;
 use App\Repositories\Interfaces\DoctorRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
-use DB;
 
 class DoctorRepository extends Repository implements DoctorRepositoryInterface
 {
@@ -30,10 +29,6 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
             $included[] = 'user:id,first_name,last_name';
 
         return $included;
-    }
-    public function add(array $doctorData): Doctor
-    {
-        return Doctor::create($doctorData);
     }
     public function paginate(
         int $perPage = 10,
@@ -61,19 +56,6 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
         return $failIfNotExists ?
             $query->findOrFail($doctorId) :
             $query->find($doctorId);
-    }
-    public function delete(Doctor &$doctor): bool
-    {
-        $user = $doctor->user;
-        try {
-            return DB::transaction(function () use ($doctor, $user) {
-                if (!$doctor->delete() || !($this->userRepository->deleteByObject($user)))
-                    throw new \LogicException();
-                return true;
-            });
-        } catch (\LogicException $e) {
-            return false;
-        }
     }
 
     public function fullname(int $id): string
@@ -107,21 +89,6 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
             })
             ->when(!$isSearcherAdmin, fn($q) => $q->where('is_active', true))
             ->get();
-    }
-
-    public function deactivate(int $id): bool
-    {
-        return Doctor::where('id', $id)->update([
-            'is_active' => false,
-            'room_id' => null,
-        ]) > 0;
-    }
-    public function activate(int $id, int $roomId): bool
-    {
-        return Doctor::where('id', $id)->update([
-            'is_active' => true,
-            'room_id' => $roomId,
-        ]) > 0;
     }
 
 }

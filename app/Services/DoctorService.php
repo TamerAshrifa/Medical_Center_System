@@ -8,6 +8,7 @@ use App\Enums\UserRoleEnum;
 use App\GeneralClasses\Response;
 use App\Models\Doctor;
 use App\Models\Room;
+use App\Models\User;
 use App\Repositories\Interfaces\DoctorRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use DB;
@@ -55,7 +56,7 @@ class DoctorService extends Service
     }
     public function add(DoctorDTO $dto): Response
     {
-        $user = $this->userRepository->find($dto->user_id);
+        $user = User::findOrFail($dto->user_id);
         if ($user->role != null)
             return new Response(
                 false,
@@ -69,7 +70,7 @@ class DoctorService extends Service
             function () use ($user, &$addedDoctor, $dto) {
                 $user->role = UserRoleEnum::DOCTOR;
                 $user->save();
-                $addedDoctor = $this->doctorRepository->add($dto->toArray());
+                $addedDoctor = Doctor::create($dto->toArray());
             }
         );
 
@@ -119,13 +120,20 @@ class DoctorService extends Service
     {
         $doctor = $this->doctorRepository->find($id);
 
-        if (!$this->doctorRepository->delete($doctor))
+        $user = $doctor->user;
+        try {
+            DB::transaction(function () use ($doctor, $user) {
+                if (!$doctor->delete() || !($this->userRepository->deleteByObject($user)))
+                    throw new \LogicException();
+            });
+        } catch (\LogicException $e) {
             return new Response(
                 false,
                 Response::messageToArray('Failed to delete the doctor, please try again'),
                 null,
                 500
             );
+        }
 
         return new Response(true, null, null, 204);
     }
@@ -140,7 +148,10 @@ class DoctorService extends Service
 
     public function deactivate(int $id): Response
     {
-        return $this->doctorRepository->deactivate($id) ?
+        return Doctor::where('id', $id)->update([
+            'is_active' => false,
+            'room_id' => null,
+        ]) > 0 ?
             new Response(
                 true,
                 Response::messageToArray('Doctor deactivated successfully'),
@@ -162,7 +173,10 @@ class DoctorService extends Service
                 409
             );
 
-        return $this->doctorRepository->activate($id, $roomId) ?
+        return Doctor::where('id', $id)->update([
+            'is_active' => true,
+            'room_id' => $roomId,
+        ]) > 0 ?
             new Response(
                 true,
                 Response::messageToArray('Doctor activated successfully'),
