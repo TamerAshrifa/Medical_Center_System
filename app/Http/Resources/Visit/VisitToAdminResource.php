@@ -4,9 +4,12 @@ namespace App\Http\Resources\Visit;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class VisitToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -28,8 +31,7 @@ class VisitToAdminResource extends JsonResource
             'prescription' => $this->prescription,
             'notes' => $this->notes,
             'notes_for_other_doctors' => $this->notes_for_other_doctors,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
     }
 }

@@ -19,10 +19,7 @@ class CheckAdminMiddleware
     {
         $user = Auth::user();
         if ($user->role != UserRoleEnum::ADMIN)
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Only admins allowed',
-            ], 403);
+            return error_response('Only admins allowed');
 
         return $next($request);
     }

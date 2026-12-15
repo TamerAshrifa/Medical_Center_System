@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Room;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class RoomDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?string $name,
         public ?float $monthly_rent,
@@ -15,13 +19,5 @@ readonly class RoomDTOUpdate
             name: isset($request['name']) ? $request['name'] : null,
             monthly_rent: isset($request['monthly_rent']) ? $request['monthly_rent'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return array_filter([
-            'name' => $this->name,
-            'monthly_rent' => $this->monthly_rent,
-        ], fn($value) => !is_null($value));
     }
 }

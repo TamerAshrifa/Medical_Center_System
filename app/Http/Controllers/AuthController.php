@@ -13,7 +13,6 @@ use App\Http\Resources\User\UserToAdminResource;
 use App\Http\Resources\User\UserToDoctorResource;
 use App\Http\Resources\User\UserToPatientResource;
 use App\Models\Otp;
-use App\Models\User;
 use App\Services\OtpService;
 use App\Services\AuthService;
 use App\DTOs\User\UserDTO;
@@ -61,8 +60,7 @@ class AuthController extends Controller
     {
         $userData = $request->validated();
         if (isset($userData['photo'])) {
-            $userData['photo'] = $userData['photo']->store('user_photos', 'public');
-            $userData['photo'] = 'storage/' . $userData['photo'];
+            $userData['photo'] = store_user_photo($userData['photo'], asPublicPath: true);
         }
 
         $response = $this->userService->register(UserDTO::fromRequest($userData));
@@ -79,7 +77,7 @@ class AuthController extends Controller
     public function verifyOtp(VerifyOtpRequest $request)
     {
         $isForgetOtp = Otp::where('email', $request->email)
-            ->where('otp_code', hash_hmac('sha256', $request->otp_code, config('app.key')))
+            ->where('otp_code', hash_otp($request->otp_code))
             ->first();
 
         $isForgetOtp = $isForgetOtp == null ?

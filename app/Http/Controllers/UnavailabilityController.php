@@ -11,33 +11,33 @@ use App\Http\Resources\Unavailability\UnavailabilityToAdminResource;
 use App\Http\Resources\Unavailability\UnavailabilityToDoctorResource;
 use App\Services\UnavailabilityService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Unavailability APIs
  */
 class UnavailabilityController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected UnavailabilityService $unavailabilityService,
     ) {
     }
 
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($recordOrCollection, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    UnavailabilityToAdminResource::collection($recordOrCollection) :
-                    new UnavailabilityToAdminResource($recordOrCollection);
-            case UserRoleEnum::DOCTOR:
-                return $isCollection ?
-                    UnavailabilityToDoctorResource::collection($recordOrCollection) :
-                    new UnavailabilityToDoctorResource($recordOrCollection);
-            default:
-                return $isCollection ?
-                    UnavailabilityToDoctorResource::collection($recordOrCollection) :
-                    new UnavailabilityToDoctorResource($recordOrCollection);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => UnavailabilityToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => UnavailabilityToDoctorResource::class,
+            'default' => UnavailabilityToDoctorResource::class,
+        ], $recordOrCollection, $isCollection);
     }
 
     /**
@@ -75,9 +75,7 @@ class UnavailabilityController extends Controller
             $maker_id
         );
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
 
@@ -92,9 +90,7 @@ class UnavailabilityController extends Controller
     public function paginateDoctorsUnavailabilities(bool $with_passed)
     {
         $response = $this->unavailabilityService->paginateDoctorsUnavailabilities($with_passed);
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -108,9 +104,7 @@ class UnavailabilityController extends Controller
     public function paginateDoctorUnavailabilities(bool $with_passed, int $doctor_id)
     {
         $response = $this->unavailabilityService->paginateDoctorUnavailabilities($with_passed, $doctor_id);
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -123,9 +117,7 @@ class UnavailabilityController extends Controller
     public function paginateMedicalUnavailabilities(bool $with_passed)
     {
         $response = $this->unavailabilityService->paginateMedicalUnavailabilities($with_passed);
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
 }

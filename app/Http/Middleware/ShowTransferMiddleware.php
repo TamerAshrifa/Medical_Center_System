@@ -24,10 +24,7 @@ class ShowTransferMiddleware
             $user->role == UserRoleEnum::PATIENT &&
             $user->patient->id != $transfer->patient_id
         )
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Patients can\'t see other patients\' transfers',
-            ], 403);
+            return error_response('Patients can\'t see other patients\' transfers');
 
         if ($user->role == UserRoleEnum::DOCTOR) {
             $doctorId = $user->doctor->id;
@@ -35,10 +32,7 @@ class ShowTransferMiddleware
                 $doctorId != $transfer->referring_doctor_id &&
                 $doctorId != $transfer->receiving_doctor_id
             )
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Doctors can\'t see other doctors\' transfers',
-                ], 403);
+                return error_response('Doctors can\'t see other doctors\' transfers');
         }
 
         return $next($request);

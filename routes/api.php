@@ -17,40 +17,34 @@ use App\Http\Controllers\VisitController;
 use App\Http\Controllers\WorkScheduleController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes (v1)  ->  final URL: /api/v1/...
-|--------------------------------------------------------------------------
-|
-| URL conventions
-|   - Resources are plural, lowercase, kebab-case nouns:   /work-schedules
-|   - The HTTP verb carries the action:                    GET read | POST create | PUT update | DELETE remove
-|   - Non-CRUD actions are POST sub-resources:             POST /appointments/{id}/cancel
-|   - A child collection is nested under its parent:       GET  /doctors/{doctor_id}/visits
-|   - A value segment always follows the word naming it:   /doctors/{doctor_id}   /status/{status}
-|
-| Route parameters (names AND order) are a contract with other classes, do not
-| rename or reorder them without updating those classes:
-|   - Middleware read them by name, e.g. $request->route('doctor_id').
-|   - Laravel passes them to controller methods by position.
-| For the same reason the filter flags (status, with_expired, with_passed ...)
-| stay path segments, written as labelled pairs that come before the owner id:
-|   /appointments/status/{status}/with-expired/{with_expired}/doctors/{doctor_id}
-|
-*/
-
 // Route parameter constraints: a malformed id or flag never reaches the controller, it is
 // answered with 404 (instead of a TypeError 500, or a silently coerced boolean).
 $constraints = array_merge(
     // Numeric identifiers
     array_fill_keys([
-        'id', 'user_id', 'doctor_id', 'doctorId', 'patient_id', 'visit_id', 'transfer_id',
-        'receiving_doctor_id', 'maker_id', 'room_id', 'roomId', 'speciality_id', 'specialityId',
+        'id',
+        'user_id',
+        'doctor_id',
+        'doctorId',
+        'patient_id',
+        'visit_id',
+        'transfer_id',
+        'receiving_doctor_id',
+        'maker_id',
+        'room_id',
+        'roomId',
+        'speciality_id',
+        'specialityId',
     ], '[0-9]+'),
     // Boolean flags
     array_fill_keys([
-        'with_expired', 'with_unactive', 'with_attended', 'with_passed', 'with_reviewed',
-        'with_unactive_doctors', 'active_doctors_only',
+        'with_expired',
+        'with_unactive',
+        'with_attended',
+        'with_passed',
+        'with_reviewed',
+        'with_unactive_doctors',
+        'active_doctors_only',
     ], '0|1|true|false'),
 );
 

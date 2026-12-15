@@ -6,7 +6,6 @@ use App\Enums\OtpTypeEnum;
 
 use App\GeneralClasses\Response;
 use App\Models\User;
-use App\Repositories\Interfaces\ResetPasswordTokenRepositoryInterface;
 use Carbon\Carbon;
 use App\DTOs\User\UserDTO;
 use App\Repositories\Interfaces\UserRepositoryInterface;
@@ -19,7 +18,6 @@ class AuthService extends Service
     public function __construct(
         protected UserRepositoryInterface $userRepo,
         protected OtpService $otpService,
-        protected ResetPasswordTokenRepositoryInterface $resetPasswordTokenRepo
     ) {
         parent::__construct();
     }
@@ -30,12 +28,7 @@ class AuthService extends Service
         if (!$response->did_succeed)
             return $response;
 
-        return new Response(
-            true,
-            Response::messageToArray('OTP-Code was sent to ' . $user->email . ' successfully, please check your inbox'),
-            null,
-            201
-        );
+        return ok('OTP-Code was sent to ' . $user->email . ' successfully, please check your inbox', null, 201);
 
     }
     public function login(string $emailOrUsername, string $password): Response
@@ -44,10 +37,8 @@ class AuthService extends Service
             ->orWhere('username', $emailOrUsername)
             ->first();
         if ($user == null || !Hash::check($password, $user->password)) {
-            return new Response(
-                false,
-                Response::messageToArray('Wrong email or password; Or the email is not verified, if so then an OTP-Code was sent to your email, please check your inbox'),
-                null,
+            return fail(
+                'Wrong email or password; Or the email is not verified, if so then an OTP-Code was sent to your email, please check your inbox',
                 400
             );
         }
@@ -62,50 +53,33 @@ class AuthService extends Service
             return $response;
 
         if ($user->email_verified_at == null) {
-            return new Response(
-                false,
-                Response::messageToArray('Wrong email or password; Or the email is not verified, if so then an OTP-Code was sent to your email, please check your inbox'),
-                null,
+            return fail(
+                'Wrong email or password; Or the email is not verified, if so then an OTP-Code was sent to your email, please check your inbox',
                 400
             );
         }
-        return new Response(
-            true,
-            Response::messageToArray('OTP-Code was sent to ' . $user->email . ' successfully, please check your inbox'),
-        );
+        return ok('OTP-Code was sent to ' . $user->email . ' successfully, please check your inbox');
     }
     public function forgotPassword(string $email): Response
     {
         $user = User::where('email', $email)->first();
 
-        if ($user == null) {
-            return new Response(
-                true,
-                Response::messageToArray('If the email exists, an OTP-Code was sent to it successfully, please check your inbox'),
-            );
-        }
+        if ($user == null)
+            return ok('If the email exists, an OTP-Code was sent to it successfully, please check your inbox');
 
         $this->otpService->sendOtpToUser($user->email, $user->id, OtpTypeEnum::FORGOT_PASSWORD);
-        return new Response(
-            true,
-            Response::messageToArray('If the email exists, an OTP-Code was sent to it successfully, please check your inbox'),
-        );
+        return ok('If the email exists, an OTP-Code was sent to it successfully, please check your inbox');
     }
     public function resetPassword(array $data): Response
     {
         $resetTokenRecord = DB::table('password_reset_tokens')->where('email', $data['email'])->first();
         if ($resetTokenRecord == null || $resetTokenRecord->token != $data['reset_token']) {
-            return new Response(
-                false,
-                Response::messageToArray('Invalid email or reset-token'),
-                null,
-                400
-            );
+            return fail('Invalid email or reset-token', 400);
         }
 
         try {
             return DB::transaction(
-                function () use ($data, $resetTokenRecord, &$response) {
+                function () use ($data, $resetTokenRecord) {
                     if (Carbon::now()->gt(Carbon::parse($resetTokenRecord->created_at)->addMinutes(10))) {
 
                         if (DB::table('password_reset_tokens')->where('email', $data['email'])->delete() <= 0)
@@ -117,10 +91,8 @@ class AuthService extends Service
                         if (!$response->did_succeed)
                             throw new \LogicException('Fail to send OTP-Code, please try again');
 
-                        return new Response(
-                            false,
-                            Response::messageToArray('Sorry, the reset-token has expired, a new OTP-Code was sent to your email, please check your inbox'),
-                            null,
+                        return fail(
+                            'Sorry, the reset-token has expired, a new OTP-Code was sent to your email, please check your inbox',
                             400
                         );
                     }
@@ -139,35 +111,18 @@ class AuthService extends Service
                         'Your password was updated successfully, now please complete your registration by filling the required patient data' :
                         'Your password was updated successfully, you are now logged in';
 
-                    return new Response(
-                        true,
-                        Response::messageToArray($message),
-                        $user->createToken('auth_token')->plainTextToken,
-                    );
+                    return ok($message, $user->createToken('auth_token')->plainTextToken);
                 }
             );
         } catch (\LogicException $e) {
-            return new Response(
-                false,
-                Response::messageToArray($e->getMessage()),
-                null,
-                500
-            );
+            return fail($e->getMessage(), 500);
         }
 
     }
     public function logout(): Response
     {
         return (User::findOrFail(Auth::id())->currentAccessToken()->delete() <= 0) ?
-            new Response(
-                false,
-                Response::messageToArray('Failed to logout user'),
-                null,
-                500
-            ) :
-            new Response(
-                true,
-                Response::messageToArray('User logged-out successfully'),
-            );
+            fail('Failed to logout user', 500) :
+            ok('User logged-out successfully');
     }
 }

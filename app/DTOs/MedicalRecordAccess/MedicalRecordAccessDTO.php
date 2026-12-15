@@ -2,8 +2,12 @@
 
 namespace App\DTOs\MedicalRecordAccess;
 
+use App\Traits\ArrayableDto;
+
 readonly class MedicalRecordAccessDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public int $visit_id,
         public int $patient_id,
@@ -17,13 +21,5 @@ readonly class MedicalRecordAccessDTO
             patient_id: $request['patient_id'],
             can_accessed_by_doctor_id: $request['can_accessed_by_doctor_id'],
         );
-    }
-    public function toArray(): array
-    {
-        return [
-            'visit_id' => $this->visit_id,
-            'patient_id' => $this->patient_id,
-            'can_accessed_by_doctor_id' => $this->can_accessed_by_doctor_id,
-        ];
     }
 }

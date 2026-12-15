@@ -6,9 +6,12 @@ use App\Enums\UserRoleEnum;
 use App\Models\Doctor;
 use App\Repositories\Interfaces\DoctorRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
+use App\Traits\SearchesUsersByFirstName;
 
 class DoctorRepository extends Repository implements DoctorRepositoryInterface
 {
+    use SearchesUsersByFirstName;
+
     public function __construct(
         protected UserRepositoryInterface $userRepository,
     ) {
@@ -21,10 +24,7 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
         if ($withRoom)
             $included[] = 'room:id,name';
         if ($withAdderAdmin)
-            $included = array_merge($included, [
-                'addedByAdmin:id,user_id',
-                'addedByAdmin.user:id,first_name,last_name',
-            ]);
+            $included = array_merge($included, with_user('addedByAdmin'));
         if ($withUser)
             $included[] = 'user:id,first_name,last_name';
 
@@ -39,7 +39,7 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
     ) {
         return Doctor::query()
             ->with($this->includedEntities($withRoom, $withAdderAdmin, $withUser))
-            ->when(!$withUnactive, fn($q) => $q->where('is_active', true))
+            ->when(!$withUnactive, fn($q) => $q->active())
             ->orderBy('created_at')
             ->paginate($perPage);
     }
@@ -74,20 +74,15 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
     public function allDoctorsEmails()
     {
         return Doctor::query()
-            ->where('is_active', true)
+            ->active()
             ->join('users', 'doctors.user_id', '=', 'users.id')
             ->pluck('users.email');
     }
 
     public function search(string $searchWord, bool $isSearcherAdmin)
     {
-        return Doctor::query()
-            ->with('user:id,first_name,last_name')
-            ->whereHas('user', function ($q) use ($searchWord) {
-                $q->where('role', UserRoleEnum::DOCTOR->value)
-                    ->where('first_name', 'like', "%$searchWord%");
-            })
-            ->when(!$isSearcherAdmin, fn($q) => $q->where('is_active', true))
+        return $this->searchByUserFirstName(Doctor::query(), UserRoleEnum::DOCTOR, $searchWord)
+            ->when(!$isSearcherAdmin, fn($q) => $q->active())
             ->get();
     }
 

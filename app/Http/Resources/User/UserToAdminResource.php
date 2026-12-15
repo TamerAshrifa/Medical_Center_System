@@ -4,9 +4,12 @@ namespace App\Http\Resources\User;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class UserToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -32,8 +35,7 @@ class UserToAdminResource extends JsonResource
             'username' => $this->username,
             'role' => $this->role,
             'email_verified_at' => $emailVerifiedAt,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
 
         if ($this->role && $this->whenLoaded($this->role->value)) {

@@ -4,9 +4,12 @@ namespace App\Http\Resources\PatientComplaint;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class PatientComplaintToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -29,8 +32,10 @@ class PatientComplaintToAdminResource extends JsonResource
             'reviewed_by_admin_id' => $this->reviewed_by_admin_id,
             'reviewed_by_admin_fullname' => $adminFullname,
             'reply' => $this->reply,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'responsed_at' => $this->created_at === $this->updated_at ? null : $this->updated_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->createdAt(),
+            'responsed_at' => $this->created_at === $this->updated_at
+                ? null
+                : $this->updatedAt(),
         ];
     }
 }

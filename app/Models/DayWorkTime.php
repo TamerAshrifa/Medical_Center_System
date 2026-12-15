@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
 
 class DayWorkTime extends Model
 {
+    use HasStandardTimestamps;
+
     protected $guarded = [
         "id",
     ];
@@ -15,8 +18,6 @@ class DayWorkTime extends Model
         return [
             'start_time' => 'datetime:H:i',
             'end_time' => 'datetime:H:i',
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
         ];
     }
 

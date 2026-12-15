@@ -2,13 +2,15 @@
 
 namespace App\Repositories;
 
-use App\DTOs\DoctorSpeciality\DoctorSpecialityDTO;
 use App\DTOs\DoctorSpeciality\DoctorSpecialityDTOUpdate;
 use App\Models\DoctorSpeciality;
 use App\Repositories\Interfaces\DoctorSpecialityRepositoryInterface;
+use App\Traits\UpdatesOnlyWhenDirty;
 
 class DoctorSpecialityRepository extends Repository implements DoctorSpecialityRepositoryInterface
 {
+    use UpdatesOnlyWhenDirty;
+
     public function find(
         int $id,
         $failIfNotExists = true,
@@ -17,10 +19,7 @@ class DoctorSpecialityRepository extends Repository implements DoctorSpecialityR
     ): DoctorSpeciality|null {
         $entities = [];
         if ($withDoctor)
-            $entities = array_merge($entities, [
-                'doctor:id,user_id',
-                'doctor.user:id,first_name,last_name',
-            ]);
+            $entities = array_merge($entities, with_user('doctor'));
         if ($withSpeciality)
             $entities[] = 'speciality:id,name';
 
@@ -38,11 +37,8 @@ class DoctorSpecialityRepository extends Repository implements DoctorSpecialityR
     {
         $record = $this->find($id);
 
-        $record->fill($dto->toArray());
-        if (!$record->isDirty())
-            return true;
 
-        return $record->save();
+        return $this->saveIfDirty($record, $dto->toArray());
     }
 
     public function allForSpeciality(int $specialityId, bool $activeDoctorsOnly)
@@ -50,12 +46,9 @@ class DoctorSpecialityRepository extends Repository implements DoctorSpecialityR
         return DoctorSpeciality::query()
             ->when($activeDoctorsOnly, fn($q) => $q->whereHas(
                 'doctor',
-                fn($q) => $q->where('is_active', true)
+                fn($q) => $q->active()
             ))
-            ->with([
-                'doctor:id,user_id',
-                'doctor.user:id,first_name,last_name',
-            ])
+            ->with(with_user('doctor'))
             ->where('speciality_id', $specialityId)
             ->get();
     }

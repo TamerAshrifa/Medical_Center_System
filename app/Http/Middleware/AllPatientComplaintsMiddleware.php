@@ -5,11 +5,13 @@ namespace App\Http\Middleware;
 use App\Enums\UserRoleEnum;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use App\Traits\ChecksOwnership;
 
 class AllPatientComplaintsMiddleware
 {
+    use ChecksOwnership;
+
     /**
      * Handle an incoming request.
      *
@@ -17,17 +19,11 @@ class AllPatientComplaintsMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Auth::user();
-
-        if (
-            $user->role == UserRoleEnum::PATIENT &&
-            $user->patient->id != $request->route('patient_id')
-        )
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Patients can\'t see other patients\' complaints',
-            ], 403);
-
-        return $next($request);
+        return $this->denyIfNotOwnRouteId(
+            $request,
+            UserRoleEnum::PATIENT,
+            'patient_id',
+            'Patients can\'t see other patients\' complaints'
+        ) ?? $next($request);
     }
 }

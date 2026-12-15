@@ -24,22 +24,13 @@ class ShowAppointmentMiddleware
             $data = $response->getData(true); // array
 
             if (!$user->role)
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Unauthorized',
-                ], 403);
+                return error_response('Unauthorized');
             else if ($user->role == UserRoleEnum::ADMIN)
                 return $response;
             else if ($user->role == UserRoleEnum::PATIENT && $user->patient->id != ($data['data'])['patient_id'])
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Patients can\'t see other patients\' appointments',
-                ], 403);
+                return error_response('Patients can\'t see other patients\' appointments');
             else if ($user->role == UserRoleEnum::DOCTOR && $user->doctor->id != ($data['data'])['doctor_id'])
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Doctors can\'t see other doctors\' appointments',
-                ], 403);
+                return error_response('Doctors can\'t see other doctors\' appointments');
             if (array_key_exists('patient_id', $data['data']))
                 unset(($data['data'])['patient_id']);
             if (array_key_exists('doctor_id', $data['data']))

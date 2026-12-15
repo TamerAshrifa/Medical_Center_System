@@ -7,9 +7,12 @@ use App\Models\Patient;
 use App\Repositories\Interfaces\PatientRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use DB;
+use App\Traits\SearchesUsersByFirstName;
 
 class PatientRepository extends Repository implements PatientRepositoryInterface
 {
+    use SearchesUsersByFirstName;
+
     public function __construct(
         protected UserRepositoryInterface $userRepository,
     ) {
@@ -41,12 +44,7 @@ class PatientRepository extends Repository implements PatientRepositoryInterface
 
     public function search(string $searchWord)
     {
-        return Patient::query()
-            ->with('user:id,first_name,last_name')
-            ->whereHas('user', function ($q) use ($searchWord) {
-                $q->where('role', UserRoleEnum::PATIENT->value)
-                    ->where('first_name', 'LIKE', "%$searchWord%");
-            })
+        return $this->searchByUserFirstName(Patient::query(), UserRoleEnum::PATIENT, $searchWord)
             ->get();
     }
 

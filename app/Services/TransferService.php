@@ -27,55 +27,32 @@ class TransferService extends Service
     public function paginateReferredTransfers(bool $withAttended, int $doctorId): Response
     {
         $records = $this->transferRepository->paginateReferredTransfers($this->perPage, $withAttended, $doctorId);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function paginateReceivedTransfers(bool $withAttended, int $doctorId): Response
     {
         $records = $this->transferRepository->paginateReceivedTransfers($this->perPage, $withAttended, $doctorId);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function paginate(bool $withAttended): Response
     {
         $records = $this->transferRepository->paginate($withAttended, $this->perPage);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function allPatientTransfers(bool $withAttended, int $patientId): Response
     {
-        return new Response(
-            true,
-            null,
-            $this->transferRepository->allPatientTransfers($withAttended, $patientId),
-        );
+        return ok(null, $this->transferRepository->allPatientTransfers($withAttended, $patientId));
     }
     public function find(int $id): Response
     {
-        return new Response(
-            true,
-            null,
-            Transfer::findOrFail($id)
-        );
+        return ok(null, Transfer::findOrFail($id));
     }
     public function create(TransferDTO $dto): Response
     {
         Transfer::create($dto->toArray());
         Mail::to(Patient::findOrFail($dto->patient_id)->user->email)->queue(new TransferToPatientMail());
 
-        return new Response(
-            true,
-            Response::messageToArray('Patient was transfered to another doctor successfully'),
-        );
+        return ok('Patient was transfered to another doctor successfully');
     }
     public function makeAppointmentForTransfer(AppointmentDTO $dto, bool $changeAppointment, int $transferId): Response
     {
@@ -94,10 +71,7 @@ class TransferService extends Service
             Mail::to(Doctor::findOrFail($dto->doctor_id)->user->email)
                 ->queue($changeAppointment ? new TransferToDoctorAppointmentChangedMail() : new TransferToDoctorMail());
 
-            return new Response(
-                true,
-                Response::messageToArray('Appointment was created and assigned to the transfer successfully'),
-            );
+            return ok('Appointment was created and assigned to the transfer successfully');
         });
     }
     public function makeAnotherAppointmentForTransfer(AppointmentDTO $dto, int $transferId): Response
@@ -109,12 +83,7 @@ class TransferService extends Service
                 ->whereHas('appointment', fn($q) => $q->where('status', AppointmentStatusEnum::ATTENDED->value))
                 ->exists()
         )
-            return new Response(
-                false,
-                Response::messageToArray('Transfer appointment was already attended, it can\'t be changed'),
-                null,
-                409
-            );
+            return fail('Transfer appointment was already attended, it can\'t be changed', 409);
 
         $trans = Transfer::find($transferId);
         $appointmentOfVisit = $trans ? $trans->appointment : null;
@@ -128,9 +97,6 @@ class TransferService extends Service
         if ($res->did_succeed != true)
             return $res;
 
-        return new Response(
-            true,
-            Response::messageToArray('Appointment of the transfer was changed successfully'),
-        );
+        return ok('Appointment of the transfer was changed successfully');
     }
 }

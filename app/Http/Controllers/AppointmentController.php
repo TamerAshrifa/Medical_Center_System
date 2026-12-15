@@ -15,12 +15,15 @@ use App\Http\Resources\Appointment\AppointmentToPatientResource;
 use App\Repositories\Interfaces\DoctorRepositoryInterface;
 use App\Services\AppointmentService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Appointment APIs
  */
 class AppointmentController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected AppointmentService $appointmentService,
         protected DoctorRepositoryInterface $doctorRepository,
@@ -56,26 +59,21 @@ class AppointmentController extends Controller
                 break;
         }
     }
+
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($appointmentOrCollectionOfIt, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    AppointmentToAdminResource::collection($appointmentOrCollectionOfIt) :
-                    new AppointmentToAdminResource($appointmentOrCollectionOfIt);
-            case UserRoleEnum::DOCTOR:
-                return $isCollection ?
-                    AppointmentToDoctorResource::collection($appointmentOrCollectionOfIt) :
-                    new AppointmentToDoctorResource($appointmentOrCollectionOfIt);
-            case UserRoleEnum::PATIENT:
-                return $isCollection ?
-                    AppointmentToPatientResource::collection($appointmentOrCollectionOfIt) :
-                    new AppointmentToPatientResource($appointmentOrCollectionOfIt);
-            default:
-                return $isCollection ?
-                    AppointmentToPatientResource::collection($appointmentOrCollectionOfIt) :
-                    new AppointmentToPatientResource($appointmentOrCollectionOfIt);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => AppointmentToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => AppointmentToDoctorResource::class,
+            UserRoleEnum::PATIENT->value => AppointmentToPatientResource::class,
+            'default' => AppointmentToPatientResource::class,
+        ], $appointmentOrCollectionOfIt, $isCollection);
     }
 
     /**
@@ -115,9 +113,7 @@ class AppointmentController extends Controller
         ]);
 
         $response = $this->appointmentService->create(AppointmentDTO::fromRequest($validatedData));
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
 
@@ -134,9 +130,7 @@ class AppointmentController extends Controller
         $status = $this->validateStatus($status);
 
         $response = $this->appointmentService->paginate($status, $with_expired);
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -154,9 +148,7 @@ class AppointmentController extends Controller
         $status = $this->validateStatus($status);
 
         $response = $this->appointmentService->paginateDoctorAppointments($status, $with_expired, $doctor_id);
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -174,9 +166,7 @@ class AppointmentController extends Controller
         $status = $this->validateStatus($status);
 
         $response = $this->appointmentService->paginatePatientAppointments($status, $with_expired, $patient_id);
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -192,9 +182,7 @@ class AppointmentController extends Controller
         $this->selectIncludedEntities($withPatient, $withDoctor);
 
         $response = $this->appointmentService->find(true, $withPatient, $withDoctor, $id);
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
 

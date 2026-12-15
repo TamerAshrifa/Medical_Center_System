@@ -8,9 +8,12 @@ use App\Enums\UserRoleEnum;
 use App\GeneralClasses\Response;
 use App\Models\Speciality;
 use App\Repositories\Interfaces\SpecialityRepositoryInterface;
+use App\Traits\UpdatesOnlyWhenDirty;
 
 class SpecialityService extends Service
 {
+    use UpdatesOnlyWhenDirty;
+
     public function __construct(
         protected SpecialityRepositoryInterface $specialityRepository,
     ) {
@@ -41,69 +44,32 @@ class SpecialityService extends Service
 
         $records = $this->specialityRepository->paginate($this->perPage, $isWithAdderAdmin, $isWithDoctors);
 
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items(),
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function add(SpecialityDTO $dto): Response
     {
-        return new Response(
-            true,
-            Response::messageToArray('Speciality added successfully'),
-            Speciality::create($dto->toArray()),
-            201
-        );
+        return ok('Speciality added successfully', Speciality::create($dto->toArray()), 201);
     }
     public function show(int $id, UserRoleEnum $userRole): Response
     {
         $isWithAdderAdmin = $isWithDoctors = false;
         $this->fillIncludedEntities($userRole, $isWithAdderAdmin, $isWithDoctors);
 
-        return new Response(
-            true,
-            null,
-            $this->specialityRepository->find($id, $isWithAdderAdmin, $isWithDoctors),
-        );
+        return ok(null, $this->specialityRepository->find($id, $isWithAdderAdmin, $isWithDoctors));
     }
     public function update(SpecialityDTOUpdate $dto, int $id): Response
     {
         $speciality = $this->specialityRepository->find($id);
 
-        $specialityArray = $dto->toArray();
-        $speciality->fill($specialityArray);
-        if (!$speciality->isDirty()) {
-            return new Response(
-                true,
-                Response::messageToArray('No changes detected'),
-            );
-        }
-
-        $speciality->save();
-        return new Response(
-            true,
-            Response::messageToArray('Speciality updated successfully'),
-            $speciality,
-        );
+        return $this->updateIfDirty($speciality, $dto->toArray(), 'Speciality');
     }
     public function delete(int $id): Response
     {
         $speciality = $this->specialityRepository->find($id);
 
-        return ($speciality->delete() <= 0) ?
-            new Response(
-                false,
-                Response::messageToArray('Failed to delete speciality, please try again'),
-                null,
-                500
-            ) :
-            new Response(
-                true,
-                null,
-                null,
-                204
-            );
+        return $speciality->delete() <= 0
+            ? fail('Failed to delete speciality, please try again', 500)
+            : ok(null, null, 204);
     }
 
 }

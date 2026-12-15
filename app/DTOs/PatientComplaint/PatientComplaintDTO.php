@@ -2,8 +2,12 @@
 
 namespace App\DTOs\PatientComplaint;
 
+use App\Traits\ArrayableDto;
+
 readonly class PatientComplaintDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public int $patient_id,
         public string $content,
@@ -15,12 +19,5 @@ readonly class PatientComplaintDTO
             patient_id: $request['patient_id'],
             content: $request['content'],
         );
-    }
-    public function toArray(): array
-    {
-        return [
-            'patient_id' => $this->patient_id,
-            'content' => $this->content,
-        ];
     }
 }

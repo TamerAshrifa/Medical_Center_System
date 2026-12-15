@@ -7,11 +7,13 @@ use App\Models\Appointment;
 use App\Models\Visit;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use App\Traits\ChecksOwnership;
 
 class PaginatePatientVisitsMiddleware
 {
+    use ChecksOwnership;
+
     /**
      * Handle an incoming request.
      *
@@ -19,15 +21,11 @@ class PaginatePatientVisitsMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Auth::user();
-
-        if ($user->role == UserRoleEnum::PATIENT)
-            if ($request->route('patient_id') != $user->patient->id)
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Patients can\'t see other patients\' visits',
-                ], 403);
-
-        return $next($request);
+        return $this->denyIfNotOwnRouteId(
+            $request,
+            UserRoleEnum::PATIENT,
+            'patient_id',
+            'Patients can\'t see other patients\' visits'
+        ) ?? $next($request);
     }
 }

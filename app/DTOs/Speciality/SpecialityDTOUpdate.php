@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Speciality;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class SpecialityDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?string $name,
     ) {
@@ -13,11 +17,5 @@ readonly class SpecialityDTOUpdate
         return new self(
             name: isset($request['name']) ? $request['name'] : null
         );
-    }
-    public function toArray(): array
-    {
-        return array_filter([
-            'name' => $this->name,
-        ], fn($value) => !is_null($value));
     }
 }

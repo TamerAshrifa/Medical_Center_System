@@ -7,10 +7,12 @@ use App\Models\User;
 use App\DTOs\User\UserDTO;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
-use Storage;
+use App\Traits\UpdatesOnlyWhenDirty;
 
 class UserRepository extends Repository implements UserRepositoryInterface
 {
+    use UpdatesOnlyWhenDirty;
+
     public function create(UserDTO $dto, $emailVerifiedAt = null): User
     {
         $userData = $dto->toArray();
@@ -23,8 +25,7 @@ class UserRepository extends Repository implements UserRepositoryInterface
     {
         $photo = $user->photo;
         if ($user->delete()) {
-            if ($photo)
-                Storage::disk('public')->delete($photo);
+            delete_user_photo($photo);
             return true;
         }
         return false;
@@ -32,12 +33,8 @@ class UserRepository extends Repository implements UserRepositoryInterface
     public function update(int $id, UserDTOUpdate $dto): bool
     {
         $user = User::findOrFail($id);
-        $user->fill($dto->toArray());
 
-        if (!$user->isDirty())
-            return true;
-
-        return $user->save();
+        return $this->saveIfDirty($user, $dto->toArray());
     }
     public function searchForNonRoledUser(string $searchWord)
     {

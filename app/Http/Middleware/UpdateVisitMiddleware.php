@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Enums\UserRoleEnum;
 use App\Models\Visit;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,10 +21,7 @@ class UpdateVisitMiddleware
             Auth::user()->doctor->id !=
             Visit::findOrFail($request->route('id'), 'appointment_id')->appointment->doctor_id
         )
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Doctors can\'t modify other doctors\' visits',
-            ], 403);
+            return error_response('Doctors can\'t modify other doctors\' visits');
 
         return $next($request);
     }

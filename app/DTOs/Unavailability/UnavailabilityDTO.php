@@ -4,9 +4,12 @@ namespace App\DTOs\Unavailability;
 
 use App\Enums\UnavailabilityReasonTypeEnum;
 use App\Enums\UnavailabilityTypeEnum;
+use App\Traits\ArrayableDto;
 
 readonly class UnavailabilityDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public string $from_date,
         public string $to_date,
@@ -24,16 +27,5 @@ readonly class UnavailabilityDTO
             reason_type: $request['reason_type'],
             justification: isset($request['justification']) ? $request['justification'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return [
-            'from_date' => $this->from_date,
-            'to_date' => $this->to_date,
-            'type' => $this->type->value,
-            'reason_type' => $this->reason_type->value,
-            'justification' => $this->justification,
-        ];
     }
 }

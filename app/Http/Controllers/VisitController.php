@@ -9,33 +9,29 @@ use App\Http\Resources\Visit\VisitToAdminResource;
 use App\Http\Resources\Visit\VisitToDoctorResource;
 use App\Http\Resources\Visit\VisitToPatientResource;
 use App\Services\VisitService;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Visit APIs
  */
 class VisitController extends Controller
 {
+    use RespondsWithRoleResource;
 
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($visitOrCollectionOfIt, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    VisitToAdminResource::collection($visitOrCollectionOfIt) :
-                    new VisitToAdminResource($visitOrCollectionOfIt);
-            case UserRoleEnum::DOCTOR:
-                return $isCollection ?
-                    VisitToDoctorResource::collection($visitOrCollectionOfIt) :
-                    new VisitToDoctorResource($visitOrCollectionOfIt);
-            case UserRoleEnum::PATIENT:
-                return $isCollection ?
-                    VisitToPatientResource::collection($visitOrCollectionOfIt) :
-                    new VisitToPatientResource($visitOrCollectionOfIt);
-            default:
-                return $isCollection ?
-                    VisitToPatientResource::collection($visitOrCollectionOfIt) :
-                    new VisitToPatientResource($visitOrCollectionOfIt);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => VisitToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => VisitToDoctorResource::class,
+            UserRoleEnum::PATIENT->value => VisitToPatientResource::class,
+            'default' => VisitToPatientResource::class,
+        ], $visitOrCollectionOfIt, $isCollection);
     }
 
     public function __construct(
@@ -54,9 +50,7 @@ class VisitController extends Controller
     {
         $response = $this->visitService->paginate();
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -71,9 +65,7 @@ class VisitController extends Controller
     {
         $response = $this->visitService->paginateDoctorVisits($doctor_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -88,9 +80,7 @@ class VisitController extends Controller
     {
         $response = $this->visitService->paginatePatientVisits($patient_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -105,9 +95,7 @@ class VisitController extends Controller
     {
         $response = $this->visitService->find(true, true, $id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -121,9 +109,7 @@ class VisitController extends Controller
     {
         $response = $this->visitService->update(VisitDTOUpdate::fromRequest($request->validated()), $id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
 }

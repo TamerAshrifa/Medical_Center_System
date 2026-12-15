@@ -6,11 +6,13 @@ use App\Enums\UserRoleEnum;
 use App\Models\Appointment;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use App\Traits\ChecksOwnership;
 
 class CancelAppointmentMiddleware
 {
+    use ChecksOwnership;
+
     /**
      * Handle an incoming request.
      *
@@ -18,15 +20,10 @@ class CancelAppointmentMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (
-            Appointment::where('id', $request->route('id'))->valueOrFail('patient_id') !=
-            Auth::user()->patient->id
-        )
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Patients can\'t cancel other patients\' appointments',
-            ], 403);
-
-        return $next($request);
+        return $this->denyIfNotOwner(
+            UserRoleEnum::PATIENT,
+            Appointment::where('id', $request->route('id'))->valueOrFail('patient_id'),
+            'Patients can\'t cancel other patients\' appointments'
+        ) ?? $next($request);
     }
 }

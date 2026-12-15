@@ -4,9 +4,12 @@ namespace App\Models;
 
 use App\Enums\AppointmentStatusEnum;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
 
 class Appointment extends Model
 {
+    use HasStandardTimestamps;
+
     protected $guarded = [
         "id",
     ];
@@ -16,8 +19,6 @@ class Appointment extends Model
         return [
             'datetime' => 'datetime:Y-m-d H:i',
             'status' => AppointmentStatusEnum::class,
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
         ];
     }
 

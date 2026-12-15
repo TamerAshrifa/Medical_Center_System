@@ -5,11 +5,13 @@ namespace App\Http\Middleware;
 use App\Enums\UserRoleEnum;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use App\Traits\ChecksOwnership;
 
 class PaginateDoctorWorkSchedulesMiddleware
 {
+    use ChecksOwnership;
+
     /**
      * Handle an incoming request.
      *
@@ -17,14 +19,11 @@ class PaginateDoctorWorkSchedulesMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Auth::user();
-        if ($user->role == UserRoleEnum::DOCTOR)
-            if ($request->route('doctor_id') != $user->doctor->id)
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Doctors can\'t see other doctors\' schedules',
-                ], 403);
-
-        return $next($request);
+        return $this->denyIfNotOwnRouteId(
+            $request,
+            UserRoleEnum::DOCTOR,
+            'doctor_id',
+            'Doctors can\'t see other doctors\' schedules'
+        ) ?? $next($request);
     }
 }

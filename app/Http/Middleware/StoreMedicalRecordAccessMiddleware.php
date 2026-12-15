@@ -20,10 +20,7 @@ class StoreMedicalRecordAccessMiddleware
         $patientId = Auth::user()->patient->id;
         $visitPatientId = Visit::findOrFail($request->route('visit_id'))->appointment->patient_id;
         if ($patientId != $visitPatientId)
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Sorry, You can\'t give access permission to a non-yours visit',
-            ], 403);
+            return error_response('Sorry, You can\'t give access permission to a non-yours visit');
 
         return $next($request);
     }

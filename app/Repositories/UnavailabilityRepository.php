@@ -15,8 +15,7 @@ class UnavailabilityRepository extends Repository implements UnavailabilityRepos
             whereHas('doctorUnavailability')
             ->with([
                 'doctorUnavailability',
-                'doctorUnavailability.doctor:id,user_id',
-                'doctorUnavailability.doctor.user:id,first_name,last_name',
+                ...with_user('doctorUnavailability.doctor'),
             ])
             ->where('type', UnavailabilityTypeEnum::DOCTOR->value)
             ->orderBy('created_at', 'desc')
@@ -30,8 +29,7 @@ class UnavailabilityRepository extends Repository implements UnavailabilityRepos
             whereHas('doctorUnavailability', fn($q) => $q->where('doctor_id', $doctorId))
             ->with([
                 'doctorUnavailability',
-                'doctorUnavailability.doctor:id,user_id',
-                'doctorUnavailability.doctor.user:id,first_name,last_name',
+                ...with_user('doctorUnavailability.doctor'),
             ])
             ->where('type', UnavailabilityTypeEnum::DOCTOR->value)
             ->orderBy('created_at', 'desc')
@@ -45,8 +43,7 @@ class UnavailabilityRepository extends Repository implements UnavailabilityRepos
             whereHas('medicalCenterUnavailability')
             ->with([
                 'medicalCenterUnavailability',
-                'medicalCenterUnavailability.madeByAdmin:id,user_id',
-                'medicalCenterUnavailability.madeByAdmin.user:id,first_name,last_name',
+                ...with_user('medicalCenterUnavailability.madeByAdmin'),
             ])
             ->where('type', UnavailabilityTypeEnum::MEDICAL_CENTER->value)
             ->when(!$withPassed, fn($q) => $q->where('to_date', '>=', Carbon::today()))

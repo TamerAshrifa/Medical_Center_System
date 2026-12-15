@@ -2,8 +2,12 @@
 
 namespace App\DTOs\DayWorkTime;
 
+use App\Traits\ArrayableDto;
+
 class DayWorkTimeDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public int $weekday_id,
         public string $start_time,
@@ -30,15 +34,5 @@ class DayWorkTimeDTO
             end_time: $dto->end_time,
             work_schedule_id: $dto->work_schedule_id,
         );
-    }
-
-    public function toArray(): array
-    {
-        return [
-            'weekday_id' => $this->weekday_id,
-            'start_time' => $this->start_time,
-            'end_time' => $this->end_time,
-            'work_schedule_id' => $this->work_schedule_id,
-        ];
     }
 }

@@ -2,8 +2,12 @@
 
 namespace App\DTOs\DayWorkTime;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class DayWorkTimeDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?string $start_time,
         public ?string $end_time,
@@ -17,14 +21,6 @@ readonly class DayWorkTimeDTOUpdate
             end_time: isset($request['end_time']) ?
             $request['end_time'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return array_filter([
-            'start_time' => $this->start_time,
-            'end_time' => $this->end_time,
-        ], fn($value) => !is_null($value));
     }
 
 }

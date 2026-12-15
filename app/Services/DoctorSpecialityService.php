@@ -19,16 +19,11 @@ class DoctorSpecialityService extends Service
     public function paginate(): Response
     {
         $records = $this->doctorSpecialityRepository->paginate($this->perPage);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function allForDoctor(int $doctorId): Response
     {
-        return new Response(
-            true,
+        return ok(
             null,
             DoctorSpeciality::query()
                 ->with('speciality:id,name')
@@ -38,11 +33,7 @@ class DoctorSpecialityService extends Service
     }
     public function allForSpeciality(int $specialityId, bool $activeDoctorsOnly): Response
     {
-        return new Response(
-            true,
-            null,
-            $this->doctorSpecialityRepository->allForSpeciality($specialityId, $activeDoctorsOnly)
-        );
+        return ok(null, $this->doctorSpecialityRepository->allForSpeciality($specialityId, $activeDoctorsOnly));
     }
     public function create(DoctorSpecialityDTO $dto): Response
     {
@@ -51,20 +42,10 @@ class DoctorSpecialityService extends Service
                 ->where('speciality_id', $dto->speciality_id)
                 ->exists()
         ) {
-            return new Response(
-                false,
-                Response::messageToArray('Speciality already exists'),
-                null,
-                409
-            );
+            return fail('Speciality already exists', 409);
         }
 
-        return new Response(
-            true,
-            Response::messageToArray('Speciality added successfully'),
-            DoctorSpeciality::create($dto->toArray()),
-            201
-        );
+        return ok('Speciality added successfully', DoctorSpeciality::create($dto->toArray()), 201);
     }
     public function find(
         int $id,
@@ -72,35 +53,20 @@ class DoctorSpecialityService extends Service
         $withDoctor = false,
         $withSpeciality = false
     ): Response {
-        return new Response(
-            true,
-            null,
-            $this->doctorSpecialityRepository->find($id, $failIfNotExists, $withDoctor, $withSpeciality)
-        );
+        return ok(null, $this->doctorSpecialityRepository->find($id, $failIfNotExists, $withDoctor, $withSpeciality));
     }
     public function update(int $id, DoctorSpecialityDTOUpdate $dto): Response
     {
         if (!$this->doctorSpecialityRepository->update($dto, $id))
-            return new Response(
-                false,
-                Response::messageToArray('Failed to delete the speciality, please try again'),
-            );
+            return fail('Failed to delete the speciality, please try again', 200);
 
-        return new Response(
-            true,
-            Response::messageToArray('Your speciality updated successfully'),
-        );
+        return ok('Your speciality updated successfully');
     }
     public function delete(int $id): Response
     {
         return $this->doctorSpecialityRepository->find($id)->delete() > 0 ?
-            new Response(true, null, null, 204) :
-            new Response(
-                false,
-                Response::messageToArray('Failed to delete speciality, please try again'),
-                null,
-                500
-            );
+            ok(null, null, 204) :
+            fail('Failed to delete speciality, please try again', 500);
     }
 
 }

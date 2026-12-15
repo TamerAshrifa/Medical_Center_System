@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Visit;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class VisitDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?string $medical_diagnosis,
         public ?string $prescription,
@@ -20,14 +24,5 @@ readonly class VisitDTOUpdate
             notes_for_other_doctors: isset($request['notes_for_other_doctors']) ?
             $request['notes_for_other_doctors'] : null,
         );
-    }
-    public function toArray(): array
-    {
-        return array_filter([
-            'medical_diagnosis' => $this->medical_diagnosis,
-            'prescription' => $this->prescription,
-            'notes' => $this->notes,
-            'notes_for_other_doctors' => $this->notes_for_other_doctors,
-        ], fn($value) => !is_null($value));
     }
 }

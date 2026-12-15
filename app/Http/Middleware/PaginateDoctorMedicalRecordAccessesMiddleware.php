@@ -20,10 +20,7 @@ class PaginateDoctorMedicalRecordAccessesMiddleware
         $user = Auth::user();
         if ($user->role == UserRoleEnum::DOCTOR) {
             if ($request->route('doctor_id') != $user->doctor->id)
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Doctors can\'t see other doctors\' access permissions',
-                ], 403);
+                return error_response('Doctors can\'t see other doctors\' access permissions');
 
             $request->route()->setParameter('with_unactive', false);
         }

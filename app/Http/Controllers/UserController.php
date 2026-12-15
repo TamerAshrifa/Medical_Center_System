@@ -13,39 +13,36 @@ use App\Http\Resources\User\UserToPatientResource;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
-use Storage;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group User APIs
  */
 class UserController extends Controller
 {
+    use RespondsWithRoleResource;
+
 
 
     public function __construct(
         protected UserService $userService,
     ) {
     }
-    private function resource(&$userOrCollectionOfIt, bool $isCollection)
+
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
+    private function resource($userOrCollectionOfIt, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                if ($isCollection)
-                    return UserToAdminResource::collection($userOrCollectionOfIt);
-                return new UserToAdminResource($userOrCollectionOfIt);
-            case UserRoleEnum::PATIENT:
-                if ($isCollection)
-                    return UserToPatientResource::collection($userOrCollectionOfIt);
-                return new UserToPatientResource($userOrCollectionOfIt);
-            case UserRoleEnum::DOCTOR:
-                if ($isCollection)
-                    return UserToDoctorResource::collection($userOrCollectionOfIt);
-                return new UserToDoctorResource($userOrCollectionOfIt);
-            default:
-                if ($isCollection)
-                    return UserToPatientResource::collection($userOrCollectionOfIt);
-                return new UserToPatientResource($userOrCollectionOfIt);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => UserToAdminResource::class,
+            UserRoleEnum::PATIENT->value => UserToPatientResource::class,
+            UserRoleEnum::DOCTOR->value => UserToDoctorResource::class,
+            'default' => UserToPatientResource::class,
+        ], $userOrCollectionOfIt, $isCollection);
     }
     /**
      * Add New User
@@ -57,21 +54,17 @@ class UserController extends Controller
     {
         $userData = $request->validated();
         if ($request->hasFile('photo')) {
-            $path = $request->file('photo')->store('user_photos', 'public');
-            $userData['photo'] = $path;
+            $userData['photo'] = store_user_photo($request->file('photo'));
         }
         $response = $this->userService->create(UserDTO::fromRequest($userData));
 
         if (!$response->did_succeed) {
-            if (isset($userData['photo']))
-                Storage::disk('public')->delete($userData['photo']);
+            delete_user_photo($userData['photo'] ?? null);
 
             return $this->jsonResponse($response);
         }
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -84,9 +77,7 @@ class UserController extends Controller
     {
         $response = $this->userService->paginate();
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -102,16 +93,11 @@ class UserController extends Controller
         $loggedUser = Auth::user();
         if ($loggedUser->role == null || $loggedUser->role == UserRoleEnum::PATIENT)
             if ($loggedUser->id != $id)
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Patients can\'t see other patients profiles',
-                ], 403);
+                return error_response('Patients can\'t see other patients profiles');
 
         $response = $this->userService->show($id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -124,26 +110,19 @@ class UserController extends Controller
     public function update(UpdateUserRequest $request, int $id): JsonResponse
     {
         if (Auth::id() != $id)
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'No one can edit another user\'s information',
-            ], 403);
+            return error_response('No one can edit another user\'s information');
 
         $userData = $request->validated();
 
         if ($request->hasFile('photo')) {
-            $path = $request->file('photo')->store('user_photos', 'public');
-            $userData['photo'] = $path;
+            $userData['photo'] = store_user_photo($request->file('photo'));
         }
         $response = $this->userService->update($id, UserDTOUpdate::fromRequest($userData));
 
         if (!$response->did_succeed)
-            if (isset($userData['photo']))
-                Storage::disk('public')->delete($userData['photo']);
+            delete_user_photo($userData['photo'] ?? null);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -174,8 +153,6 @@ class UserController extends Controller
     {
         $response = $this->userService->searchForNonRoledUser($search_word);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 }

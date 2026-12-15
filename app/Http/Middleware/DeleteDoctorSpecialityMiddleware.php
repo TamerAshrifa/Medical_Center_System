@@ -24,10 +24,7 @@ class DeleteDoctorSpecialityMiddleware
                 $user->doctor->id !=
                 DoctorSpeciality::where('id', $request->route('id'))->valueOrFail('doctor_id')
             )
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Doctors can\'t delete specialities of other doctors',
-                ], 403);
+                return error_response('Doctors can\'t delete specialities of other doctors');
 
         return $next($request);
     }

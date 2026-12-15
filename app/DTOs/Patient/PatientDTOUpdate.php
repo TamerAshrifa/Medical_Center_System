@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Patient;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class PatientDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?int $blood_type_id,
         public ?string $allergies,
@@ -17,14 +21,5 @@ readonly class PatientDTOUpdate
             allergies: isset($request['allergies']) ? $request['allergies'] : null,
             chronic_diseases: isset($request['chronic_diseases']) ? $request['chronic_diseases'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return array_filter([
-            'blood_type_id' => $this->blood_type_id,
-            'allergies' => $this->allergies,
-            'chronic_diseases' => $this->chronic_diseases,
-        ], fn($value) => !is_null($value));
     }
 }

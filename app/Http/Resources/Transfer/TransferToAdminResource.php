@@ -4,9 +4,12 @@ namespace App\Http\Resources\Transfer;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class TransferToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -32,8 +35,7 @@ class TransferToAdminResource extends JsonResource
             'message' => $this->message,
             'appointment_id' => $this->appointment_id,
             'appointment_datetime' => $appointmentDatetime,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
     }
 }

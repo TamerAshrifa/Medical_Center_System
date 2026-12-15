@@ -11,10 +11,8 @@ class VisitRepository extends Repository implements VisitRepositoryInterface
     {
         return Visit::
             with([
-                'appointment.patient:id,user_id',
-                'appointment.patient.user:id,first_name,last_name',
-                'appointment.doctor:id,user_id',
-                'appointment.doctor.user:id,first_name,last_name',
+                ...with_user('appointment.patient'),
+                ...with_user('appointment.doctor'),
             ])
             ->orderByDesc('created_at')
             ->paginate($perPage);
@@ -23,10 +21,7 @@ class VisitRepository extends Repository implements VisitRepositoryInterface
     {
         return Visit::
             whereHas('appointment', fn($q) => $q->where('patient_id', $patientId))
-            ->with([
-                'appointment.doctor:id,user_id',
-                'appointment.doctor.user:id,first_name,last_name',
-            ])
+            ->with(with_user('appointment.doctor'))
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
@@ -34,10 +29,7 @@ class VisitRepository extends Repository implements VisitRepositoryInterface
     {
         return Visit::
             whereHas('appointment', fn($q) => $q->where('doctor_id', $doctorId))
-            ->with([
-                'appointment.patient:id,user_id',
-                'appointment.patient.user:id,first_name,last_name',
-            ])
+            ->with(with_user('appointment.patient'))
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
@@ -45,10 +37,8 @@ class VisitRepository extends Repository implements VisitRepositoryInterface
     {
         $query = Visit::query()
             ->when($withAppointment, fn($q) => $q->with([
-                'appointment.patient:id,user_id',
-                'appointment.patient.user:id,first_name,last_name',
-                'appointment.doctor:id,user_id',
-                'appointment.doctor.user:id,first_name,last_name',
+                ...with_user('appointment.patient'),
+                ...with_user('appointment.doctor'),
             ]));
         return $failIfNotExists ? $query->findOrFail($id) : $query->find($id);
     }

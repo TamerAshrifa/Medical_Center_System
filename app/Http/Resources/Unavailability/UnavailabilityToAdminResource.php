@@ -4,9 +4,12 @@ namespace App\Http\Resources\Unavailability;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class UnavailabilityToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -37,8 +40,7 @@ class UnavailabilityToAdminResource extends JsonResource
             'type' => $this->type,
             "$makerIdFieldName" => $makerId,
             "$makerFullnameFieldName" => $makerFullname,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
     }
 }

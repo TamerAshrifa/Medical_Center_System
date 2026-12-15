@@ -2,7 +2,6 @@
 
 namespace App\Repositories;
 
-use App\DTOs\MedicalRecordAccess\MedicalRecordAccessDTO;
 use App\Models\MedicalRecordAccess;
 use App\Repositories\Interfaces\MedicalRecordAccessRepositoryInterface;
 
@@ -12,7 +11,7 @@ class MedicalRecordAccessRepository extends Repository implements MedicalRecordA
     {
         return MedicalRecordAccess::
             where('patient_id', $patientId)
-            ->when(!$withUnactive, fn($q) => $q->whereNot('is_active', false))
+            ->when(!$withUnactive, fn($q) => $q->active())
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
@@ -20,7 +19,7 @@ class MedicalRecordAccessRepository extends Repository implements MedicalRecordA
     {
         return MedicalRecordAccess::
             where('can_accessed_by_doctor_id', $doctorId)
-            ->when(!$withUnactive, fn($q) => $q->whereNot('is_active', false))
+            ->when(!$withUnactive, fn($q) => $q->active())
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
@@ -29,7 +28,7 @@ class MedicalRecordAccessRepository extends Repository implements MedicalRecordA
     {
         return MedicalRecordAccess::query()
             ->where('visit_id', $visitId)
-            ->when(!$withUnactive, fn($q) => $q->whereNot('is_active', false))
+            ->when(!$withUnactive, fn($q) => $q->active())
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
@@ -40,7 +39,7 @@ class MedicalRecordAccessRepository extends Repository implements MedicalRecordA
             ->where('visit_id', $visitId)
             ->where('patient_id', $patientId)
             ->where('can_accessed_by_doctor_id', $canAccessedByDoctorId)
-            ->where('is_active', true)
+            ->active()
             ->exists();
     }
     public function hasAccess(int $visitId, int $doctorId): bool
@@ -48,7 +47,7 @@ class MedicalRecordAccessRepository extends Repository implements MedicalRecordA
         return MedicalRecordAccess::query()
             ->where('visit_id', $visitId)
             ->where('can_accessed_by_doctor_id', $doctorId)
-            ->where('is_active', true)
+            ->active()
             ->exists();
     }
 

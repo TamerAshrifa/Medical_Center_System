@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Visit;
 
+use App\Traits\ArrayableDto;
+
 readonly class VisitDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public int $appointment_id,
         public string $actual_time,
@@ -24,17 +28,5 @@ readonly class VisitDTO
             notes_for_other_doctors: isset($request['notes_for_other_doctors']) ?
             $request['notes_for_other_doctors'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return [
-            'appointment_id' => $this->appointment_id,
-            'actual_time' => $this->actual_time,
-            'medical_diagnosis' => $this->medical_diagnosis,
-            'prescription' => $this->prescription,
-            'notes' => $this->notes,
-            'notes_for_other_doctors' => $this->notes_for_other_doctors,
-        ];
     }
 }

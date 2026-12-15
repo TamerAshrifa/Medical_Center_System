@@ -2,8 +2,12 @@
 
 namespace App\DTOs\User;
 
+use App\Traits\ArrayableDto;
+
 readonly class UserDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public string $first_name,
         public string $last_name,
@@ -29,20 +33,5 @@ readonly class UserDTO
             username: $request['username'],
             photo: isset($request['photo']) ? $request['photo'] : null
         );
-    }
-
-    public function toArray(): array
-    {
-        return [
-            'first_name' => $this->first_name,
-            'last_name' => $this->last_name,
-            'email' => $this->email,
-            'password' => $this->password,
-            'phone' => $this->phone,
-            'date_of_birth' => $this->date_of_birth,
-            'gender' => $this->gender,
-            'username' => $this->username,
-            'photo' => $this->photo,
-        ];
     }
 }

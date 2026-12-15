@@ -20,45 +20,27 @@ class MedicalRecordAccessService extends Service
     {
         $records = $this->medicalRecordAccessRepository->paginateDoctorMedicalRecordAccesses($this->perPage, $withUnactive, $doctorId);
         $items = $records->items();
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $items
-        );
+        return ok($this->paginationMessage($records), $items);
     }
     public function paginatePatientMedicalRecordAccesses(bool $withUnactive, int $patientId): Response
     {
         $records = $this->medicalRecordAccessRepository->paginatePatientMedicalRecordAccesses($this->perPage, $withUnactive, $patientId);
         $items = $records->items();
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $items
-        );
+        return ok($this->paginationMessage($records), $items);
     }
     public function paginateVisitMedicalRecordAccesses(bool $withUnactive, int $visitId): Response
     {
         $records = $this->medicalRecordAccessRepository->paginateVisitMedicalRecordAccesses($this->perPage, $withUnactive, $visitId);
         $items = $records->items();
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $items
-        );
+        return ok($this->paginationMessage($records), $items);
     }
     public function create(MedicalRecordAccessDTO $dto): Response
     {
         if ($this->medicalRecordAccessRepository->exists($dto->visit_id, $dto->patient_id, $dto->can_accessed_by_doctor_id)) {
-            return new Response(
-                true,
-                Response::messageToArray('This access permission was already granted'),
-            );
+            return ok('This access permission was already granted');
         }
         MedicalRecordAccess::create($dto->toArray());
-        return new Response(
-            true,
-            Response::messageToArray('Permission was granted successfully'),
-        );
+        return ok('Permission was granted successfully');
     }
     public function unactive(int $id): Response
     {
@@ -66,26 +48,12 @@ class MedicalRecordAccessService extends Service
         $accessedDoctorId = $medicalRecordAccess->can_accessed_by_doctor_id;
         $makerDoctorId = Visit::findOrFail($medicalRecordAccess->visit_id)->appointment->doctor_id;
 
-        if ($accessedDoctorId == $makerDoctorId) {
-            return new Response(
-                false,
-                Response::messageToArray('Permission can\'t be revoked from the treating doctor of the visit'),
-                null,
-                409
-            );
-        }
+        if ($accessedDoctorId == $makerDoctorId)
+            return fail('Permission can\'t be revoked from the treating doctor of the visit', 409);
 
         return
-            MedicalRecordAccess::findOrFail($id)->update(['is_active' => false]) > 0 ?
-            new Response(
-                false,
-                Response::messageToArray('Permission wasn\'t revoked, please try again'),
-                null,
-                500
-            ) :
-            new Response(
-                true,
-                Response::messageToArray('Permission was revoked successfully'),
-            );
+            MedicalRecordAccess::findOrFail($id)->update(['is_active' => false]) > 0
+            ? ok('Permission was revoked successfully')
+            : fail('Permission wasn\'t revoked, please try again', 500);
     }
 }

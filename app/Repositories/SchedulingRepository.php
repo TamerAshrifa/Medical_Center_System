@@ -24,7 +24,7 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
                 'doctorWorkSchedule.doctor:id,user_id,is_active',
                 'doctorWorkSchedule.doctor.user:id,first_name,last_name',
             ])
-            ->when(!$withUnactiveDoctors, fn($q) => $q->whereHas('doctorWorkSchedule.doctor', fn($q2) => $q2->where('is_active', true)))
+            ->when(!$withUnactiveDoctors, fn($q) => $q->whereHas('doctorWorkSchedule.doctor', fn($q2) => $q2->active()))
             ->where('type', WorkScheduleTypeEnum::DOCTOR->value)
             ->orderBy('created_at', 'desc')
             ->when(!$withExpired, function ($q) {
@@ -40,8 +40,7 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
         return WorkSchedule::whereHas('doctorWorkSchedule', fn($q) => $q->where('doctor_id', $doctorId))
             ->with([
                 'doctorWorkSchedule',
-                'doctorWorkSchedule.doctor:id,user_id',
-                'doctorWorkSchedule.doctor.user:id,first_name,last_name',
+                ...with_user('doctorWorkSchedule.doctor'),
             ])
             ->where('type', WorkScheduleTypeEnum::DOCTOR->value)
             ->when(!$withExpired, function ($q) {
@@ -59,8 +58,7 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
             ->whereHas('medicalCenterWorkSchedule')
             ->with([
                 'medicalCenterWorkSchedule',
-                'medicalCenterWorkSchedule.madeByAdmin:id,user_id',
-                'medicalCenterWorkSchedule.madeByAdmin.user:id,first_name,last_name',
+                ...with_user('medicalCenterWorkSchedule.madeByAdmin'),
             ])
             ->where('type', WorkScheduleTypeEnum::MEDICAL_CENTER->value)
             ->when(!$withExpired, function ($q) {
@@ -145,7 +143,7 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
     }
     public function allAvailableTimesToBook(string $dateOfDay, int $doctorId, bool $failIfScheduleNotExists = true)
     {
-        $d = Carbon::parse($dateOfDay)->format('Y-m-d');
+        $d = date_ymd($dateOfDay);
         if (
             $this->unavailabilityRepository->isMedicalCenterUnavailability($d) ||
             $this->unavailabilityRepository->isDoctorUnavailability($d, $doctorId)

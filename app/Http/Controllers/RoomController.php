@@ -13,33 +13,33 @@ use App\Http\Resources\Room\RoomToPatientResource;
 use App\Services\RoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Room APIs
  */
 class RoomController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected RoomService $roomService,
     ) {
     }
+
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($recordOrCollection, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                if ($isCollection)
-                    return RoomToAdminResource::collection($recordOrCollection);
-                return new RoomToAdminResource($recordOrCollection);
-            case UserRoleEnum::DOCTOR:
-                if ($isCollection)
-                    return RoomToDoctorResource::collection($recordOrCollection);
-                return new RoomToDoctorResource($recordOrCollection);
-            case UserRoleEnum::PATIENT:
-                if ($isCollection)
-                    return RoomToPatientResource::collection($recordOrCollection);
-                return new RoomToPatientResource($recordOrCollection);
-
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => RoomToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => RoomToDoctorResource::class,
+            UserRoleEnum::PATIENT->value => RoomToPatientResource::class,
+        ], $recordOrCollection, $isCollection);
     }
     /**
      * Add New Room
@@ -54,9 +54,7 @@ class RoomController extends Controller
         ]);
         $response = $this->roomService->add(RoomDTO::fromRequest($roomData));
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -69,9 +67,7 @@ class RoomController extends Controller
     {
         $response = $this->roomService->paginate();
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -86,9 +82,7 @@ class RoomController extends Controller
     {
         $response = $this->roomService->show($roomId);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -102,9 +96,7 @@ class RoomController extends Controller
     {
         $response = $this->roomService->update(RoomDTOUpdate::fromRequest($request->validated()), $roomId);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**

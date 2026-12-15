@@ -4,9 +4,12 @@ namespace App\Http\Resources\DoctorSpeciality;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class DoctorSpecialityToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -23,8 +26,7 @@ class DoctorSpecialityToAdminResource extends JsonResource
             'speciality_name' => $this->speciality->name,
             'experience_starting_date' => $this->experience_starting_date->format('Y-m-d'),
             'view_experience' => $this->view_experience,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
     }
 }

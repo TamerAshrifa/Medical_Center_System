@@ -4,9 +4,12 @@ namespace App\Models;
 
 use App\Enums\WorkScheduleTypeEnum;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
 
 class WorkSchedule extends Model
 {
+    use HasStandardTimestamps;
+
     protected $guarded = [
         "id",
     ];
@@ -16,8 +19,6 @@ class WorkSchedule extends Model
             'effective_from_date' => 'datetime:Y-m-d',
             'effective_to_date' => 'datetime:Y-m-d',
             'type' => WorkScheduleTypeEnum::class,
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
         ];
     }
     public function dayWorkTimes()

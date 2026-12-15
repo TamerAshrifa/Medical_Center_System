@@ -6,10 +6,12 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Enums\UserRoleEnum;
-use Illuminate\Support\Facades\Auth;
+use App\Traits\ChecksOwnership;
 
 class PaginateReceivedTransfersMiddleware
 {
+    use ChecksOwnership;
+
     /**
      * Handle an incoming request.
      *
@@ -17,13 +19,11 @@ class PaginateReceivedTransfersMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Auth::user();
-        if ($user->role == UserRoleEnum::DOCTOR)
-            if ($user->doctor->id != $request->route('doctor_id'))
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Doctors can\'t see other doctors\' transfers',
-                ], 403);
-        return $next($request);
+        return $this->denyIfNotOwnRouteId(
+            $request,
+            UserRoleEnum::DOCTOR,
+            'doctor_id',
+            'Doctors can\'t see other doctors\' transfers'
+        ) ?? $next($request);
     }
 }

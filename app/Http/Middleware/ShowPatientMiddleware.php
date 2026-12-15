@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Enums\UserRoleEnum;
-use App\Http\Controllers\Controller;
 use App\Repositories\Interfaces\PatientRepositoryInterface;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,7 +13,6 @@ class ShowPatientMiddleware
 {
     public function __construct(
         protected PatientRepositoryInterface $PatientRepository,
-        protected Controller $controller,
     ) {
     }
 
@@ -27,22 +25,13 @@ class ShowPatientMiddleware
     {
         $loggedUser = Auth::user();
         if (!$loggedUser->role)
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Unauthorized',
-            ], 403);
+            return error_response('Unauthorized');
 
         if ($loggedUser->role == UserRoleEnum::ADMIN)
             return $next($request);
 
-        if ($loggedUser->role == UserRoleEnum::PATIENT)
-            if ($loggedUser->patient->id != $request->route('id'))
-                return $this->controller->jsonResponse(new \App\GeneralClasses\Response(
-                    false,
-                    \App\GeneralClasses\Response::messageToArray('Patients can\'t see other patients information'),
-                    null,
-                    403
-                ));
+        if ($loggedUser->role == UserRoleEnum::PATIENT && $loggedUser->patient->id != $request->route('id'))
+            return error_response('Patients can\'t see other patients information', 403);
 
         return $next($request);
     }

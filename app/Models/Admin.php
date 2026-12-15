@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
+use App\Traits\HasActiveState;
 
 class Admin extends Model
 {
+    use HasStandardTimestamps, HasActiveState;
+
     protected $guarded = [
         "id",
     ];
@@ -13,8 +17,6 @@ class Admin extends Model
     protected function casts(): array
     {
         return [
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
             'is_active' => 'boolean',
         ];
     }

@@ -11,15 +11,9 @@ class SpecialityRepository extends Repository implements SpecialityRepositoryInt
     {
         $included = [];
         if ($withAdderAdmin)
-            $included = array_merge($included, [
-                'addedByAdmin:id,user_id',
-                'addedByAdmin.user:id,first_name,last_name',
-            ]);
+            $included = array_merge($included, with_user('addedByAdmin'));
         if ($withDoctors)
-            $included = array_merge($included, [
-                'doctors:id,user_id',
-                'doctors.user:id,first_name,last_name',
-            ]);
+            $included = array_merge($included, with_user('doctors'));
 
         return $included;
     }

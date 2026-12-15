@@ -53,7 +53,6 @@ use App\Http\Middleware\CheckPatientMiddleware;
 use Illuminate\Support\Str;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
-use App\GeneralClasses\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -110,69 +109,57 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
 
         $exceptions->render(function (AuthenticationException $e, $request) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray('Unauthenticated; A valid token is required'),
-            ], 401);
-
+            return error_response('Unauthenticated; A valid token is required', 401);
         });
 
         $exceptions->render(function (ThrottleRequestsException $e, $request) {
             $seconds = $e->getHeaders()['Retry-After'] ?? 60;
-            return response()->json([
-                'did_succeed' => false,
-                'message' => ($seconds > 1) ? Response::messageToArray("Several attempts were made, please try again in $seconds seconds") :
-                    Response::messageToArray("Several attempts were made, please try again after 1 second"),
-            ], 429);
+            return error_response(
+                $seconds > 1
+                ? "Several attempts were made, please try again in $seconds seconds"
+                : "Several attempts were made, please try again after 1 second",
+                429,
+            );
         });
 
         $exceptions->render(function (TransportException $e, $request) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray('No internet connection'),
-            ], 503);
+            return error_response('No internet connection', 503);
         });
 
         $exceptions->render(function (RfcComplianceException $e, $request) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray('Invalid email format'),
-            ], 422);
+            return error_response('Invalid email format', 422);
         });
 
         $exceptions->render(function (MethodNotAllowedHttpException $e, $request) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray('HTTP request method not allowed, ' . $e->getMessage()),
-            ], 405);
+            return error_response(
+                'HTTP request method not allowed, ' . $e->getMessage(),
+                405,
+            );
         });
         $exceptions->render(function (ModelNotFoundException $e, $request) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray(Str::headline(class_basename($e->getModel())) . " not found"),
-            ], 404);
+            return error_response(
+                Str::headline(class_basename($e->getModel())) . " not found",
+                404,
+            );
         });
 
         $exceptions->render(function (NotFoundHttpException $e, $request) {
             $previous = $e;
             while ($previous = $previous->getPrevious())
                 if ($previous instanceof ModelNotFoundException)
-                    return response()->json([
-                        'did_succeed' => false,
-                        'message' => Response::messageToArray(Str::headline(class_basename($previous->getModel())) . ' not found'),
-                    ], 404);
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray('Not found'),
-            ], 404);
+                    return error_response(
+                        Str::headline(class_basename($previous->getModel())) . ' not found',
+                        404,
+                    );
+            return error_response('Not found', 404);
         });
 
         $exceptions->render(function (UniqueConstraintViolationException $e, $request) {
             if (str_contains($e->errorInfo[2], 'appointments_booking_key_unique'))
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => Response::messageToArray('Sorry, this appointment time was already booked, please try booking at another time'),
-                ], 409);
+                return error_response(
+                    'Sorry, this appointment time was already booked, please try booking at another time',
+                    409,
+                );
 
             throw $e;
         });
@@ -180,20 +167,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (QueryException $e, $request) {
             $driverErrorCode = $e->errorInfo[1] ?? null;
             if ($driverErrorCode == 1451)
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => Response::messageToArray('It cannot be deleted because it\'s referenced by existing entities'),
-                ], 409);
+                return error_response(
+                    'It cannot be deleted because it\'s referenced by existing entities',
+                    409,
+                );
 
             throw $e;
         });
 
         $exceptions->render(function (ValidationException $e, $request) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray('Invalid input'),
-                'errors' => $e->errors(),
-            ], 422);
+            return error_response('Invalid input', 422, ['errors' => $e->errors()]);
         });
 
         $exceptions->render(function (\Throwable $e, $request) {
@@ -204,10 +187,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 'track' => $e->getTraceAsString(),
             ]);
 
-            return response()->json([
-                'did_succeed' => false,
-                'message' => Response::messageToArray('Unexpected error occurred, please contact the administrator'),
-            ], 500);
+            return error_response(
+                'Unexpected error occurred, please contact the administrator',
+                500,
+            );
         });
 
     })->create();

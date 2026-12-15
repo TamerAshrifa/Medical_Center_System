@@ -28,39 +28,23 @@ class SchedulingService extends Service
     }
     public function allWeekDays()
     {
-        return new Response(
-            true,
-            null,
-            WeekDay::all()
-        );
+        return ok(null, WeekDay::all());
     }
     public function paginateDoctorsWorkSchedules(bool $withExpired, bool $withUnactiveDoctors): Response
     {
         $records = $this->schedulingRepository->paginateDoctorsWorkSchedules($withExpired, $withUnactiveDoctors, $this->perPage);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function paginateMedicalCenterWorkSchedules(bool $withExpired = false): Response
     {
         $records = $this->schedulingRepository->paginateMedicalCenterWorkSchedules($withExpired, $this->perPage);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function paginateDoctorWorkSchedules(int $doctorId, bool $withExpired = false): Response
     {
         $records = $this->schedulingRepository->paginateDoctorWorkSchedules($doctorId, $withExpired, $this->perPage);
 
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     private function handleDoctorWorkScheduleCreation($workScheduleDTO, $dayWorkTimeDTOs, $makerId, $user)
     {
@@ -70,7 +54,7 @@ class SchedulingService extends Service
             // Filling start_date of the segment, if the $doctorScheduleSegments array was empty, then it is the 
             // first segment, then it has the start_time the doctor wanted
             $start_date = empty($doctorScheduleSegments) ?
-                Carbon::parse($workScheduleDTO->effective_from_date)->format('Y-m-d') :
+                date_ymd($workScheduleDTO->effective_from_date) :
                 $medSch->effective_from_date->format('Y-m-d');
 
             // Avoiding modifing on "array $dayWorkTimeDTOs" the doctor sent because we will need it later, we avoid
@@ -197,14 +181,8 @@ class SchedulingService extends Service
         int $makerId,
     ): Response {
         foreach ($dayWorkTimeDTOs as $item)
-            if (!$item instanceof DayWorkTimeDTO) {
-                return new Response(
-                    false,
-                    Response::messageToArray('Back-End Error: Invalid data type in day work times array'),
-                    null,
-                    500
-                );
-            }
+            if (!$item instanceof DayWorkTimeDTO)
+                return fail('Back-End Error: Invalid data type in day work times array', 500);
 
         $user = User::findOrFail($makerId);
 
@@ -215,24 +193,19 @@ class SchedulingService extends Service
                 $this->handleCenterWorkScheduleCreation($dto, $dayWorkTimeDTOs, $makerId);
         });
 
-        return new Response(
-            true,
-            $user->role == UserRoleEnum::DOCTOR ?
-            Response::messageToArray('The schedule has been successfully created. Please note that if there were any conflicts between the ' .
-                'added schedule and the existing medical center schedules, it has been adjusted to align with the center\'s work schedules, ' .
-                'and also the added schedule might have been split into several schedules to align. Please check your schedule list') :
-            Response::messageToArray('Work schedule created successfully'),
+        return ok(
+            $user->role == UserRoleEnum::DOCTOR
+            ? 'The schedule has been successfully created. Please note that if there were any conflicts between the ' .
+            'added schedule and the existing medical center schedules, it has been adjusted to align with the center\'s work schedules, ' .
+            'and also the added schedule might have been split into several schedules to align. Please check your schedule list'
+            : 'Work schedule created successfully',
             null,
             201
         );
     }
     public function findWorkSchedule(int $id, $failIfNotExists = true): Response
     {
-        return new Response(
-            true,
-            null,
-            $failIfNotExists ? WorkSchedule::findOrFail($id) : WorkSchedule::find($id)
-        );
+        return ok(null, $failIfNotExists ? WorkSchedule::findOrFail($id) : WorkSchedule::find($id));
     }
 
 }

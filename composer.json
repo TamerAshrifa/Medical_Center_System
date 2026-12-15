@@ -32,7 +32,14 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
-        }
+        },
+        "files": [
+            "app/Helpers/response.php",
+            "app/Helpers/media.php",
+            "app/Helpers/security.php",
+            "app/Helpers/dates.php",
+            "app/Helpers/eloquent.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {

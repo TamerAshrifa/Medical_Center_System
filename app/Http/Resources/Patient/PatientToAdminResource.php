@@ -4,9 +4,12 @@ namespace App\Http\Resources\Patient;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class PatientToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -22,8 +25,7 @@ class PatientToAdminResource extends JsonResource
             'user_fullname' => $this->user->first_name . ' ' . $this->user->last_name,
             'blood_type_id' => $this->blood_type_id,
             'blood_type_name' => $this->bloodType->name,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
     }
 }

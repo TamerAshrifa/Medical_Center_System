@@ -5,9 +5,12 @@ namespace App\Models;
 use App\Enums\UnavailabilityReasonTypeEnum;
 use App\Enums\UnavailabilityTypeEnum;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
 
 class Unavailability extends Model
 {
+    use HasStandardTimestamps;
+
     protected $guarded = [
         "id",
     ];
@@ -18,8 +21,6 @@ class Unavailability extends Model
             'to_date' => 'datetime:Y-m-d',
             'type' => UnavailabilityTypeEnum::class,
             'reason_type' => UnavailabilityReasonTypeEnum::class,
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
         ];
     }
 

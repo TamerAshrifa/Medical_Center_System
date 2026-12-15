@@ -13,10 +13,8 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
     {
         return Appointment::query()
             ->with([
-                'patient:id,user_id',
-                'patient.user:id,first_name,last_name',
-                'doctor:id,user_id',
-                'doctor.user:id,first_name,last_name',
+                ...with_user('patient'),
+                ...with_user('doctor'),
             ])
             ->when($status, fn($q) => $q->where('status', $status->value))
             ->when(!$withExpired, fn($q) => $q->where('datetime', '>=', Carbon::today()))
@@ -26,10 +24,7 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
     public function paginatePatientAppointments(AppointmentStatusEnum $status = null, bool $withExpired = false, int $perPage = 10, int $patientId)
     {
         return Appointment::query()
-            ->with([
-                'doctor:id,user_id',
-                'doctor.user:id,first_name,last_name',
-            ])
+            ->with(with_user('doctor'))
             ->where('patient_id', $patientId)
             ->when($status, fn($q) => $q->where('status', $status->value))
             ->when(!$withExpired, fn($q) => $q->where('datetime', '>=', Carbon::today()))
@@ -39,10 +34,7 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
     public function paginateDoctorAppointments(AppointmentStatusEnum $status = null, bool $withExpired = false, int $perPage = 10, int $doctorId)
     {
         return Appointment::query()
-            ->with([
-                'patient:id,user_id',
-                'patient.user:id,first_name,last_name',
-            ])
+            ->with(with_user('patient'))
             ->where('doctor_id', $doctorId)
             ->when($status, fn($q) => $q->where('status', $status->value))
             ->when(!$withExpired, fn($q) => $q->where('datetime', '>=', Carbon::today()))
@@ -53,16 +45,10 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
     {
         $entities = [];
         if ($withPatient)
-            $entities = array_merge($entities, [
-                'patient:id,user_id',
-                'patient.user:id,first_name,last_name',
-            ]);
+            $entities = array_merge($entities, with_user('patient'));
 
         if ($withDoctor)
-            $entities = array_merge($entities, [
-                'doctor:id,user_id',
-                'doctor.user:id,first_name,last_name',
-            ]);
+            $entities = array_merge($entities, with_user('doctor'));
 
         $query = Appointment::query()->with($entities);
 

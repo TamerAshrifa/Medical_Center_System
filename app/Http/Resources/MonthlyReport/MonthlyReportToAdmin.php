@@ -4,9 +4,12 @@ namespace App\Http\Resources\MonthlyReport;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class MonthlyReportToAdmin extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -28,8 +31,7 @@ class MonthlyReportToAdmin extends JsonResource
             'busy_days' => $this->busy_days,
             'transfers_count' => $this->transfers_count,
             'complaints_count' => $this->complaints_count,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
     }
 }

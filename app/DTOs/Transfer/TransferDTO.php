@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Transfer;
 
+use App\Traits\ArrayableDto;
+
 readonly class TransferDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public int $referring_doctor_id,
         public int $receiving_doctor_id,
@@ -19,14 +23,5 @@ readonly class TransferDTO
             patient_id: $request['patient_id'],
             message: $request['message'],
         );
-    }
-    public function toArray(): array
-    {
-        return [
-            'referring_doctor_id' => $this->referring_doctor_id,
-            'receiving_doctor_id' => $this->receiving_doctor_id,
-            'patient_id' => $this->patient_id,
-            'message' => $this->message,
-        ];
     }
 }

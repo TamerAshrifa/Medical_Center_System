@@ -28,10 +28,7 @@ class ShowVisitMiddleware
         $user = Auth::user();
 
         if (!$user->role)
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Unauthorized',
-            ], 403);
+            return error_response('Unauthorized');
 
         if ($user->role == UserRoleEnum::ADMIN)
             return $next($request);
@@ -40,19 +37,13 @@ class ShowVisitMiddleware
             $user->role == UserRoleEnum::PATIENT &&
             $user->patient->id != Visit::findOrFail($request->route('id'), ['appointment_id'])->appointment->patient_id
         )
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Patients can\'t see other patients\' visits',
-            ], 403);
+            return error_response('Patients can\'t see other patients\' visits');
 
         if (
             $user->role == UserRoleEnum::DOCTOR &&
             !($this->medicalRecordAccessRepository->hasAccess($request->route('id'), $user->doctor->id))
         )
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Sorry, You don\'t have access permission to this visit',
-            ], 403);
+            return error_response('Sorry, You don\'t have access permission to this visit');
 
         return $next($request);
     }

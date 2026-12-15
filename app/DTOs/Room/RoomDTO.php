@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Room;
 
+use App\Traits\ArrayableDto;
+
 readonly class RoomDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public string $name,
         public float $monthly_rent,
@@ -17,14 +21,5 @@ readonly class RoomDTO
             monthly_rent: $request['monthly_rent'],
             last_update_by_admin_id: $request['last_update_by_admin_id'],
         );
-    }
-
-    public function toArray(): array
-    {
-        return [
-            'name' => $this->name,
-            'monthly_rent' => $this->monthly_rent,
-            'last_update_by_admin_id' => $this->last_update_by_admin_id,
-        ];
     }
 }

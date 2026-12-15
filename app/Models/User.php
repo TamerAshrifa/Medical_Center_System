@@ -6,10 +6,11 @@ use App\Enums\UserRoleEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
+use App\Traits\HasStandardTimestamps;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory;
+    use HasApiTokens, HasFactory, HasStandardTimestamps;
     protected $guarded = [
         'id',
         'role'
@@ -26,8 +27,6 @@ class User extends Authenticatable
             'date_of_birth' => 'datetime:Y-m-d',
             'gender' => 'boolean',
             'role' => UserRoleEnum::class,
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
         ];
     }
 

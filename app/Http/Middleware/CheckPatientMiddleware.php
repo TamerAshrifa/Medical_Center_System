@@ -20,10 +20,7 @@ class CheckPatientMiddleware
         $patient = Auth::user();
 
         if (!($patient->role == UserRoleEnum::PATIENT || $patient->role == UserRoleEnum::ADMIN))
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Only patients and admins allowed',
-            ], 403);
+            return error_response('Only patients and admins allowed');
 
         return $next($request);
     }

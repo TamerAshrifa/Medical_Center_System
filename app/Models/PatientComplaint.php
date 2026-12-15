@@ -4,9 +4,12 @@ namespace App\Models;
 
 use App\Enums\PatientComplaintStatusEnum;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
 
 class PatientComplaint extends Model
 {
+    use HasStandardTimestamps;
+
     protected $guarded = [
         "id",
     ];
@@ -14,8 +17,6 @@ class PatientComplaint extends Model
     {
         return [
             'status' => PatientComplaintStatusEnum::class,
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
         ];
     }
 

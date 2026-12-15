@@ -8,25 +8,31 @@ use App\Http\Resources\Admin\AdminToAdminResource;
 use App\Http\Resources\MonthlyReport\MonthlyReportToAdmin;
 use App\Services\AdminService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Admin APIs
  */
 class AdminController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected AdminService $adminService,
     ) {
     }
 
-    private function monthlyReportResource(&$recordOrCollection, bool $isCollection)
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
+    private function monthlyReportResource($recordOrCollection, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                if ($isCollection)
-                    return MonthlyReportToAdmin::collection($recordOrCollection);
-                return new MonthlyReportToAdmin($recordOrCollection);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => MonthlyReportToAdmin::class,
+        ], $recordOrCollection, $isCollection);
     }
 
 
@@ -116,8 +122,6 @@ class AdminController extends Controller
     public function paginateMonthlyReports()
     {
         $response = $this->adminService->paginateMonthlyReports();
-        if ($response->data)
-            $response->data = $this->monthlyReportResource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true, 'monthlyReportResource');
     }
 }

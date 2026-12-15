@@ -14,37 +14,34 @@ use App\Models\Patient;
 use App\Models\Transfer;
 use App\Services\TransferService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Transfer APIs
  */
 class TransferController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected TransferService $transferService,
     ) {
     }
 
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($recordOrCollectionOfIt, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    TransferToAdminResource::collection($recordOrCollectionOfIt) :
-                    new TransferToAdminResource($recordOrCollectionOfIt);
-            case UserRoleEnum::DOCTOR:
-                return $isCollection ?
-                    TransferToDoctorResource::collection($recordOrCollectionOfIt) :
-                    new TransferToDoctorResource($recordOrCollectionOfIt);
-            case UserRoleEnum::PATIENT:
-                return $isCollection ?
-                    TransferToPatientResource::collection($recordOrCollectionOfIt) :
-                    new TransferToPatientResource($recordOrCollectionOfIt);
-            default:
-                return $isCollection ?
-                    TransferToPatientResource::collection($recordOrCollectionOfIt) :
-                    new TransferToPatientResource($recordOrCollectionOfIt);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => TransferToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => TransferToDoctorResource::class,
+            UserRoleEnum::PATIENT->value => TransferToPatientResource::class,
+            'default' => TransferToPatientResource::class,
+        ], $recordOrCollectionOfIt, $isCollection);
     }
 
     /**
@@ -82,9 +79,7 @@ class TransferController extends Controller
     {
         $response = $this->transferService->paginate($with_attended);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -100,9 +95,7 @@ class TransferController extends Controller
     {
         $response = $this->transferService->allPatientTransfers($with_attended, $patient_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -118,9 +111,7 @@ class TransferController extends Controller
     {
         $response = $this->transferService->paginateReferredTransfers($with_attended, $doctor_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -136,9 +127,7 @@ class TransferController extends Controller
     {
         $response = $this->transferService->paginateReceivedTransfers($with_attended, $doctor_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -151,9 +140,7 @@ class TransferController extends Controller
     public function show(int $id)
     {
         $response = $this->transferService->find($id);
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -174,9 +161,7 @@ class TransferController extends Controller
 
         $response = $this->transferService->makeAppointmentForTransfer(AppointmentDTO::fromRequest($validatedData), false, $transfer_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**

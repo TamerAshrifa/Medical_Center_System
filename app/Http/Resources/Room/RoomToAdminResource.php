@@ -4,9 +4,12 @@ namespace App\Http\Resources\Room;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class RoomToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -21,8 +24,7 @@ class RoomToAdminResource extends JsonResource
             'last_update_by_admin_id' => $this->last_update_by_admin_id,
             'last_update_by_admin_fullname' => $this->lastUpdateByAdmin->user->first_name . ' ' .
                 $this->lastUpdateByAdmin->user->last_name,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
 
         if ($this->whenloaded('doctor') && $this->doctor)

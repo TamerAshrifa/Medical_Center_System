@@ -2,8 +2,12 @@
 
 namespace App\DTOs\DoctorSpeciality;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class DoctorSpecialityDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?string $experience_starting_date,
         public ?bool $view_experience,
@@ -17,14 +21,6 @@ readonly class DoctorSpecialityDTOUpdate
             view_experience: isset($request['view_experience']) ?
             $request['view_experience'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return array_filter([
-            'experience_starting_date' => $this->experience_starting_date,
-            'view_experience' => $this->view_experience,
-        ], fn($value) => !is_null($value));
     }
 
 }

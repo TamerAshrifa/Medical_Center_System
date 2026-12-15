@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Patient;
 
+use App\Traits\ArrayableDto;
+
 readonly class PatientDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public int $user_id,
         public int $blood_type_id,
@@ -19,15 +23,5 @@ readonly class PatientDTO
             allergies: isset($request['allergies']) ? $request['allergies'] : null,
             chronic_diseases: isset($request['chronic_diseases']) ? $request['chronic_diseases'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return [
-            'user_id' => $this->user_id,
-            'blood_type_id' => $this->blood_type_id,
-            'allergies' => $this->allergies,
-            'chronic_diseases' => $this->chronic_diseases,
-        ];
     }
 }

@@ -36,18 +36,14 @@ class OtpService extends Service
                     ],
                     [
                         'user_id' => $userId,
-                        'otp_code' => hash_hmac('sha256', $otpCode, config('app.key')),
+                        'otp_code' => hash_otp($otpCode),
                         'type' => $type,
                         'expires_at' => Carbon::now()->addMinutes(10),
                     ]
                 );
                 Mail::to($email)->queue(new SendOtpMail($otpCode));
 
-                return new Response(
-                    true,
-                    null,
-                    $otpRecord
-                );
+                return ok(null, $otpRecord);
             }
         );
     }
@@ -55,21 +51,15 @@ class OtpService extends Service
     {
         if ($user->email_verified_at != null) {
             $otpRecord->delete();
-            return new Response(
-                false,
-                Response::messageToArray('Email is already verified, you can login'),
-                null,
-                400
-            );
+            return fail('Email is already verified, you can login', 400);
         }
         $user->email_verified_at = now();
         $user->save();
         $user->load($user->role->value . ':id,user_id');
 
         $otpRecord->delete();
-        return new Response(
-            true,
-            Response::messageToArray('Email verified successfully'),
+        return ok(
+            'Email verified successfully',
             [
                 'token' => $user->createToken('auth_token')->plainTextToken,
                 'user' => $user,
@@ -83,9 +73,8 @@ class OtpService extends Service
             'OTP-Code verified successfully, you are now logged in';
         $user->load($user->role->value . ':id,user_id');
         $otpRecord->delete();
-        return new Response(
-            true,
-            Response::messageToArray($message),
+        return ok(
+            $message,
             [
                 'token' => $user->createToken('auth_token')->plainTextToken,
                 'user' => $user,
@@ -101,37 +90,26 @@ class OtpService extends Service
             'created_at' => now(),
         ]);
         $otpRecord->delete();
-        return new Response(
-            true,
-            Response::messageToArray('OTP-Code verified successfully, you can now reset your password'),
-            $resetToken,
-        );
+        return ok('OTP-Code verified successfully, you can now reset your password', $resetToken);
     }
     public function verifyOtp(string $email, string $otpCode): Response
     {
         $otpRecord = Otp::where('email', $email)
-            ->where('otp_code', hash_hmac('sha256', $otpCode, config('app.key')))
+            ->where('otp_code', hash_otp($otpCode))
             ->first();
         $user = User::where('email', $email)->first();
 
         if ($otpRecord == null || $user == null) {
-            return new Response(
-                false,
-                Response::messageToArray('Invalid email or OTP-Code'),
-                null,
-                400,
-            );
+            return fail('Invalid email or OTP-Code', 400);
         }
 
         if (Carbon::now()->gt($otpRecord->expires_at)) {
             $otpRecord->delete();
 
             $this->sendOtpToUser($email, $user->id, $otpRecord->type);
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, this OTP-Code has expired, a new one was sent to your email, please check your inbox'),
-                null,
-                400,
+            return fail(
+                'Sorry, this OTP-Code has expired, a new one was sent to your email, please check your inbox',
+                400
             );
         }
 
@@ -141,12 +119,7 @@ class OtpService extends Service
             ($user->role == UserRoleEnum::DOCTOR &&
                 !$user->doctor->is_active)
         )
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, your account is unactive, call the super admin'),
-                null,
-                403,
-            );
+            return fail('Sorry, your account is unactive, call the super admin', 403);
 
         switch ($otpRecord->type) {
             case OtpTypeEnum::REGISTER_VERIFY:

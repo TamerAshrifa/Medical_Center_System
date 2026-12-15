@@ -13,32 +13,33 @@ use App\Http\Resources\Speciality\SpecialityToPatientResource;
 use App\Services\SpecialityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Speciality APIs
  */
 class SpecialityController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected SpecialityService $specialityService,
     ) {
     }
-    private function resource(&$recordOrCollection, bool $isCollection)
+
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
+    private function resource($recordOrCollection, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                if ($isCollection)
-                    return SpecialityToAdminResource::collection($recordOrCollection);
-                return new SpecialityToAdminResource($recordOrCollection);
-            case UserRoleEnum::PATIENT:
-                if ($isCollection)
-                    return SpecialityToPatientResource::collection($recordOrCollection);
-                return new SpecialityToPatientResource($recordOrCollection);
-            case UserRoleEnum::DOCTOR:
-                if ($isCollection)
-                    return SpecialityToDoctorResource::collection($recordOrCollection);
-                return new SpecialityToDoctorResource($recordOrCollection);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => SpecialityToAdminResource::class,
+            UserRoleEnum::PATIENT->value => SpecialityToPatientResource::class,
+            UserRoleEnum::DOCTOR->value => SpecialityToDoctorResource::class,
+        ], $recordOrCollection, $isCollection);
     }
     /**
      * Add New Speciality
@@ -53,9 +54,7 @@ class SpecialityController extends Controller
         ]);
         $response = $this->specialityService->add(SpecialityDTO::fromRequest($specialityData));
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -69,9 +68,7 @@ class SpecialityController extends Controller
     {
         $response = $this->specialityService->paginate($this->currentUserRole());
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -86,9 +83,7 @@ class SpecialityController extends Controller
     {
         $response = $this->specialityService->show($specialityId, $this->currentUserRole());
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -105,9 +100,7 @@ class SpecialityController extends Controller
             $specialityId
         );
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**

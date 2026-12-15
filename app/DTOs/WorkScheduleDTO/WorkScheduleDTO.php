@@ -3,9 +3,12 @@
 namespace App\DTOs\WorkScheduleDTO;
 
 use App\Enums\WorkScheduleTypeEnum;
+use App\Traits\ArrayableDto;
 
 readonly class WorkScheduleDTO
 {
+    use ArrayableDto;
+
     public function __construct(
         public string $effective_from_date,
         public WorkScheduleTypeEnum $type,
@@ -19,12 +22,4 @@ readonly class WorkScheduleDTO
         );
     }
 
-
-    public function toArray(): array
-    {
-        return [
-            'effective_from_date' => $this->effective_from_date,
-            'type' => $this->type->value,
-        ];
-    }
 }

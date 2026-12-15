@@ -2,18 +2,16 @@
 
 namespace App\Http\Middleware;
 
-use App\Http\Controllers\Controller;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use App\Enums\UserRoleEnum;
+use App\Traits\ChecksOwnership;
 
 class UpdateDoctorMiddleware
 {
-    public function __construct(
-        protected Controller $controller,
-    ) {
-    }
+    use ChecksOwnership;
+
     /**
      * Handle an incoming request.
      *
@@ -21,15 +19,10 @@ class UpdateDoctorMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::user()->doctor->id != $request->route('doctor_id')) {
-            return $this->controller->jsonResponse(new \App\GeneralClasses\Response(
-                false,
-                \App\GeneralClasses\Response::messageToArray('Doctors can\'t update other doctors information'),
-                null,
-                403
-            ));
-        }
-
-        return $next($request);
+        return $this->denyIfNotOwner(
+            UserRoleEnum::DOCTOR,
+            $request->route('doctor_id'),
+            'Doctors can\'t update other doctors information'
+        ) ?? $next($request);
     }
 }

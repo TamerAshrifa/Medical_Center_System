@@ -32,29 +32,17 @@ class AppointmentService extends Service
     public function paginate(?AppointmentStatusEnum $status, bool $withExpired = false): Response
     {
         $records = $this->appointmentRepository->paginate($status, $withExpired, $this->perPage);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function paginateDoctorAppointments(?AppointmentStatusEnum $status, bool $withExpired = false, int $doctorId): Response
     {
         $records = $this->appointmentRepository->paginateDoctorAppointments($status, $withExpired, $this->perPage, $doctorId);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function paginatePatientAppointments(?AppointmentStatusEnum $status, bool $withExpired = false, int $patientId): Response
     {
         $records = $this->appointmentRepository->paginatePatientAppointments($status, $withExpired, $this->perPage, $patientId);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items()
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function create(AppointmentDTO $dto): Response
     {
@@ -64,114 +52,67 @@ class AppointmentService extends Service
                 ->where('status', AppointmentStatusEnum::PENDING)
                 ->exists()
         ) {
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, This appointment time was already taken, please book at another time'),
-                null,
+            return fail('Sorry, This appointment time was already taken, please book at another time', 409);
+        }
+        if ($this->unavailabilityRepository->isMedicalCenterUnavailability(date_ymd($dto->datetime)))
+            return fail(
+                'Sorry, The medical center has a vacation time on this date, please book at available time',
                 409
             );
-        }
-        if ($this->unavailabilityRepository->isMedicalCenterUnavailability(Carbon::parse($dto->datetime)->format('Y-m-d'))) {
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, The medical center has a vacation time on this date, please book at available time'),
-                null,
-                409
-            );
-        }
+
         if (
             $this->unavailabilityRepository->isDoctorUnavailability(
-                Carbon::parse($dto->datetime)->format('Y-m-d'),
+                date_ymd($dto->datetime),
                 $dto->doctor_id
             )
-        ) {
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, The doctor has a vacation time on this date, please book at available time'),
-                null,
-                409
-            );
-        }
+        )
+            return fail('Sorry, The doctor has a vacation time on this date, please book at available time', 409);
+
 
         $availableTimesResponse = $this->allAvailableTimesToBook($dto->datetime, $dto->doctor_id);
         if (!$availableTimesResponse->did_succeed)
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, This appointment time isn\'t available to book'),
-                null,
-                409
-            );
+            return fail('Sorry, This appointment time isn\'t available to book', 409);
         $availableTimes = $availableTimesResponse->data;
-        if (!in_array(Carbon::parse($dto->datetime)->format('H:i'), $availableTimes))
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, This appointment time can\'t be booked, please select a time from available times to book with the doctor'),
-                null,
+        return !in_array(Carbon::parse($dto->datetime)->format('H:i'), $availableTimes)
+            ? fail(
+                'Sorry, This appointment time can\'t be booked, please select a time from available times to book with the doctor',
                 409
+            )
+            : ok(
+                'Appointment booked successfully',
+                Appointment::create(array_merge($dto->toArray(), [
+                    'booking_key' => $dto->doctor_id . ' - ' . $dto->datetime,
+                ])),
+                201
             );
-
-        return new Response(
-            true,
-            Response::messageToArray('Appointment booked successfully'),
-            Appointment::create(array_merge($dto->toArray(), [
-                'booking_key' => $dto->doctor_id . ' - ' . $dto->datetime,
-            ])),
-            201
-        );
     }
     public function find($failIfNotExists, bool $withPatient, bool $withDoctor, int $id): Response
     {
-        return new Response(
-            true,
-            null,
-            $this->appointmentRepository->find($failIfNotExists, $withPatient, $withDoctor, $id)
-        );
+        return ok(null, $this->appointmentRepository->find($failIfNotExists, $withPatient, $withDoctor, $id));
     }
     public function cancel(int $id): Response
     {
         $didCancelled = $this->appointmentRepository->updateAppointmentStatus(AppointmentStatusEnum::CANCELLED, $id);
 
-        if (!$didCancelled)
-            return new Response(
-                false,
-                Response::messageToArray('Failed to cancel the appointment, please try again'),
-                null,
-                500
-            );
-
-        return new Response(
-            true,
-            Response::messageToArray('Appointment cancelled successfully'),
-        );
+        return !$didCancelled
+            ? fail('Failed to cancel the appointment, please try again', 500)
+            : ok('Appointment cancelled successfully');
     }
     public function makeAppointmentMissed(int $id): Response
     {
         $didSucceed = $this->appointmentRepository->updateAppointmentStatus(AppointmentStatusEnum::MISSED, $id);
 
-        if (!$didSucceed)
-            return new Response(
-                false,
-                Response::messageToArray('Failed to make the appointment missed, please try again'),
-                null,
-                500
-            );
-
-        return new Response(
-            true,
-            Response::messageToArray('Appointment was made missed successfully'),
-        );
+        return !$didSucceed
+            ? fail('Failed to make the appointment missed, please try again', 500)
+            : ok('Appointment was made missed successfully');
     }
     public function makeAppointmentAttended(VisitDTO $dto): Response
     {
         // Checking if the appointment was already made attended, if yes, then return a response to the user
         if (
             Appointment::where('id', $dto->appointment_id)->whereHas('visit')->exists()
-        ) {
-            return new Response(
-                true,
-                Response::messageToArray('This appointment was already made attended'),
-            );
-        }
+        )
+            return ok('This appointment was already made attended');
 
 
         DB::transaction(function () use ($dto) {
@@ -189,27 +130,18 @@ class AppointmentService extends Service
         });
 
 
-        return new Response(
-            true,
-            Response::messageToArray('Appointment attended successfully, a visit was made'),
-        );
+        return ok('Appointment attended successfully, a visit was made');
     }
     public function allAvailableTimesToBook(string $dateOfDay, int $doctorId): Response
     {
         if (!Doctor::where('id', $doctorId)->valueOrFail('is_active'))
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, doctor is no more available in the medical center'),
-            );
+            return fail('Sorry, doctor is no more available in the medical center', 200);
 
-        $dateOfDay = Carbon::parse($dateOfDay)->format('Y-m-d');
+        $dateOfDay = date_ymd($dateOfDay);
         $dayWorkTimes = $this->schedulingRepository->allAvailableTimesToBook($dateOfDay, $doctorId, false);
 
         if ($dayWorkTimes->isEmpty())
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, doctor is not available on the specified day'),
-            );
+            return fail('Sorry, doctor is not available on the specified day', 200);
 
         $dayWorkTime = null;
 
@@ -221,10 +153,7 @@ class AppointmentService extends Service
             }
 
         if (!$dayWorkTime)
-            return new Response(
-                false,
-                Response::messageToArray('Sorry, doctor is not available on the specified day'),
-            );
+            return fail('Sorry, doctor is not available on the specified day', 200);
 
         $appointment_duration = Doctor::where('id', $doctorId)->valueOrFail('appointment_duration');
         $dayTime = $dayWorkTime->start_time->copy();
@@ -236,7 +165,7 @@ class AppointmentService extends Service
         }
 
         if (empty($availableTimes))
-            return new Response(true, null, []);
+            return ok(null, []);
 
         $appointments = $this->appointmentRepository->getBookedAppointmentsOfDoctorInDate($dateOfDay, $doctorId);
 
@@ -248,11 +177,7 @@ class AppointmentService extends Service
                     fn($item) => $item !== $valueToRemoveIfExists
                 ));
         }
-        return new Response(
-            true,
-            null,
-            $availableTimes
-        );
+        return ok(null, $availableTimes);
     }
 
 }

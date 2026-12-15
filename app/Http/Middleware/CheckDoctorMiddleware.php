@@ -19,10 +19,7 @@ class CheckDoctorMiddleware
     {
         $doctor = Auth::user();
         if (!($doctor->role == UserRoleEnum::DOCTOR || $doctor->role == UserRoleEnum::ADMIN))
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Only doctors and admins allowed',
-            ], 403);
+            return error_response('Only doctors and admins allowed');
 
         return $next($request);
     }

@@ -3,19 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
 
 class Speciality extends Model
 {
+    use HasStandardTimestamps;
+
     protected $guarded = [
         "id",
     ];
-    protected function casts(): array
-    {
-        return [
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
-        ];
-    }
     public function addedByAdmin()
     {
         return $this->belongsTo(Admin::class, 'added_by_admin_id');

@@ -9,37 +9,34 @@ use App\Http\Resources\MedicalRecordAccess\MedicalRecordAccessToDoctorResource;
 use App\Http\Resources\MedicalRecordAccess\MedicalRecordAccessToPatientResource;
 use App\Services\MedicalRecordAccessService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Medical Record Access APIs (Access Permission APIs)
  */
 class MedicalRecordAccessController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected MedicalRecordAccessService $medicalRecordAccessService,
     ) {
     }
 
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($recordOrCollectionOfIt, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    MedicalRecordAccessToAdminResource::collection($recordOrCollectionOfIt) :
-                    new MedicalRecordAccessToAdminResource($recordOrCollectionOfIt);
-            case UserRoleEnum::DOCTOR:
-                return $isCollection ?
-                    MedicalRecordAccessToDoctorResource::collection($recordOrCollectionOfIt) :
-                    new MedicalRecordAccessToDoctorResource($recordOrCollectionOfIt);
-            case UserRoleEnum::PATIENT:
-                return $isCollection ?
-                    MedicalRecordAccessToPatientResource::collection($recordOrCollectionOfIt) :
-                    new MedicalRecordAccessToPatientResource($recordOrCollectionOfIt);
-            default:
-                return $isCollection ?
-                    MedicalRecordAccessToPatientResource::collection($recordOrCollectionOfIt) :
-                    new MedicalRecordAccessToPatientResource($recordOrCollectionOfIt);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => MedicalRecordAccessToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => MedicalRecordAccessToDoctorResource::class,
+            UserRoleEnum::PATIENT->value => MedicalRecordAccessToPatientResource::class,
+            'default' => MedicalRecordAccessToPatientResource::class,
+        ], $recordOrCollectionOfIt, $isCollection);
     }
 
 
@@ -77,9 +74,7 @@ class MedicalRecordAccessController extends Controller
     {
         $response = $this->medicalRecordAccessService->paginateDoctorMedicalRecordAccesses($with_unactive, $doctor_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -95,9 +90,7 @@ class MedicalRecordAccessController extends Controller
     {
         $response = $this->medicalRecordAccessService->paginatePatientMedicalRecordAccesses($with_unactive, $patient_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
 
@@ -114,9 +107,7 @@ class MedicalRecordAccessController extends Controller
     {
         $response = $this->medicalRecordAccessService->paginateVisitMedicalRecordAccesses($with_unactive, $visit_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**

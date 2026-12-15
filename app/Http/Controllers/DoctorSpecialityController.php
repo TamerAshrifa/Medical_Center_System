@@ -13,17 +13,26 @@ use App\Http\Resources\DoctorSpeciality\DoctorSpecialityToOwnerResource;
 use App\Http\Resources\DoctorSpeciality\DoctorSpecialityToPatientResource;
 use App\Services\DoctorSpecialityService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Doctor_Speciality APIs
  */
 class DoctorSpecialityController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected DoctorSpecialityService $doctorSpecialityService,
     ) {
     }
 
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource(&$doctorSpecialityOrCollectionOfIt, bool $isCollection)
     {
         switch ($this->currentUserRole()) {
@@ -71,9 +80,7 @@ class DoctorSpecialityController extends Controller
 
         $response = $this->doctorSpecialityService->create(DoctorSpecialityDTO::fromRequest($doctorData));
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -86,9 +93,7 @@ class DoctorSpecialityController extends Controller
     {
         $response = $this->doctorSpecialityService->paginate();
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -104,9 +109,7 @@ class DoctorSpecialityController extends Controller
     {
         $response = $this->doctorSpecialityService->allForDoctor($doctor_id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -124,9 +127,7 @@ class DoctorSpecialityController extends Controller
             $active_doctors_only = true;
         $response = $this->doctorSpecialityService->allForSpeciality($speciality_id, $active_doctors_only);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -142,9 +143,7 @@ class DoctorSpecialityController extends Controller
     {
         $response = $this->doctorSpecialityService->find($id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**

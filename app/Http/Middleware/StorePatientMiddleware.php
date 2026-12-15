@@ -19,17 +19,11 @@ class StorePatientMiddleware
     {
         $loggedUser = Auth::user();
         if (!($loggedUser->role == null || $loggedUser->role == UserRoleEnum::ADMIN)) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Only admins and patients (to themselves) allowed',
-            ], 403);
+            return error_response('Only admins and patients (to themselves) allowed');
         }
 
         if ($loggedUser->role == null && $loggedUser->id != $request->user_id) {
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'Patients can only add themselves',
-            ], 403);
+            return error_response('Patients can only add themselves');
         }
 
         return $next($request);

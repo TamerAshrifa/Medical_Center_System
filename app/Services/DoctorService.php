@@ -12,9 +12,13 @@ use App\Models\User;
 use App\Repositories\Interfaces\DoctorRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use DB;
+use App\Traits\AssignsUserRole;
+use App\Traits\UpdatesOnlyWhenDirty;
 
 class DoctorService extends Service
 {
+    use AssignsUserRole, UpdatesOnlyWhenDirty;
+
     public function __construct(
         protected DoctorRepositoryInterface $doctorRepository,
         protected UserRepositoryInterface $userRepository
@@ -48,38 +52,17 @@ class DoctorService extends Service
             $isWithAdderAdmin
         );
 
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items(),
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function add(DoctorDTO $dto): Response
     {
         $user = User::findOrFail($dto->user_id);
-        if ($user->role != null)
-            return new Response(
-                false,
-                Response::messageToArray('User is already a ' . $user->role->value . ', it can\'t be modified'),
-                null,
-                409
-            );
+        if ($response = $this->failIfUserHasRole($user))
+            return $response;
 
-        $addedDoctor = null;
-        DB::transaction(
-            function () use ($user, &$addedDoctor, $dto) {
-                $user->role = UserRoleEnum::DOCTOR;
-                $user->save();
-                $addedDoctor = Doctor::create($dto->toArray());
-            }
-        );
+        $addedDoctor = $this->assignRole($user, UserRoleEnum::DOCTOR, fn() => Doctor::create($dto->toArray()));
 
-        return new Response(
-            true,
-            Response::messageToArray('Doctor added successfully'),
-            $addedDoctor,
-            201
-        );
+        return ok('Doctor added successfully', $addedDoctor, 201);
     }
     public function show(int $id, UserRoleEnum $currentUserRole): Response
     {
@@ -88,33 +71,13 @@ class DoctorService extends Service
 
         $doctor = $this->doctorRepository->find($id, true, $isWithRoom, $isWithAdderAdmin);
 
-        return new Response(
-            true,
-            null,
-            $doctor,
-        );
+        return ok(null, $doctor);
     }
     public function update(DoctorDTOUpdate $dto, int $id): Response
     {
         $doctor = $this->doctorRepository->find($id);
 
-        $doctorArray = $dto->toArray();
-
-        $doctor->fill($doctorArray);
-        if (!$doctor->isDirty()) {
-            return new Response(
-                true,
-                Response::messageToArray('No changes detected'),
-            );
-        }
-
-        $doctor->save();
-
-        return new Response(
-            true,
-            Response::messageToArray('Doctor updated successfully'),
-            $doctor,
-        );
+        return $this->updateIfDirty($doctor, $dto->toArray(), 'Doctor');
     }
     public function delete(int $id): Response
     {
@@ -127,23 +90,14 @@ class DoctorService extends Service
                     throw new \LogicException();
             });
         } catch (\LogicException $e) {
-            return new Response(
-                false,
-                Response::messageToArray('Failed to delete the doctor, please try again'),
-                null,
-                500
-            );
+            return fail('Failed to delete the doctor, please try again', 500);
         }
 
-        return new Response(true, null, null, 204);
+        return ok(null, null, 204);
     }
     public function search(string $searchWord, bool $isSearcherAdmin): Response
     {
-        return new Response(
-            true,
-            null,
-            $this->doctorRepository->search($searchWord, $isSearcherAdmin),
-        );
+        return ok(null, $this->doctorRepository->search($searchWord, $isSearcherAdmin));
     }
 
     public function deactivate(int $id): Response
@@ -152,41 +106,20 @@ class DoctorService extends Service
             'is_active' => false,
             'room_id' => null,
         ]) > 0 ?
-            new Response(
-                true,
-                Response::messageToArray('Doctor deactivated successfully'),
-            ) :
-            new Response(
-                false,
-                Response::messageToArray('Failed to deactivate the doctor, please try again'),
-                null,
-                500
-            );
+            ok('Doctor deactivated successfully') :
+            fail('Failed to deactivate the doctor, please try again', 500);
     }
     public function activate(int $id, $roomId): Response
     {
         if (!Room::findOrFail($roomId)->doctor)
-            new Response(
-                false,
-                Response::messageToArray('Sorry, the room is already occupied by another doctor, please select another room'),
-                null,
-                409
-            );
+            return fail('Sorry, the room is already occupied by another doctor, please select another room', 409);
 
         return Doctor::where('id', $id)->update([
             'is_active' => true,
             'room_id' => $roomId,
         ]) > 0 ?
-            new Response(
-                true,
-                Response::messageToArray('Doctor activated successfully'),
-            ) :
-            new Response(
-                false,
-                Response::messageToArray('Failed to activate the doctor, please try again'),
-                null,
-                500
-            );
+            ok('Doctor activated successfully') :
+            fail('Failed to activate the doctor, please try again', 500);
     }
 
 }

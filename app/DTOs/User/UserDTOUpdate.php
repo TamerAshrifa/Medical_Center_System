@@ -2,8 +2,12 @@
 
 namespace App\DTOs\User;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class UserDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?string $first_name,
         public ?string $last_name,
@@ -25,19 +29,6 @@ readonly class UserDTOUpdate
             username: isset($request['username']) ? $request['username'] : null,
             photo: isset($request['photo']) ? $request['photo'] : null,
         );
-    }
-
-    public function toArray(): array
-    {
-        return array_filter([
-            'first_name' => $this->first_name,
-            'last_name' => $this->last_name,
-            'phone' => $this->phone,
-            'date_of_birth' => $this->date_of_birth,
-            'gender' => $this->gender,
-            'username' => $this->username,
-            'photo' => $this->photo,
-        ], fn($value) => !is_null($value));
     }
 
 }

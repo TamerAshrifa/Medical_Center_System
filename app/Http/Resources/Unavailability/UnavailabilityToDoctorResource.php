@@ -4,9 +4,12 @@ namespace App\Http\Resources\Unavailability;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class UnavailabilityToDoctorResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -20,7 +23,7 @@ class UnavailabilityToDoctorResource extends JsonResource
             'to_date' => $this->to_date->format('Y-m-d'),
             'reason_type' => $this->reason_type,
             'justification' => $this->justification,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->createdAt(),
         ];
     }
 }

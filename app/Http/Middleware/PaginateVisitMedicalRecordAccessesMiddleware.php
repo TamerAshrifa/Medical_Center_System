@@ -26,10 +26,7 @@ class PaginateVisitMedicalRecordAccessesMiddleware
 
         if ($user->role == UserRoleEnum::PATIENT)
             if ($user->patient->id != $makerPatientId)
-                return response()->json([
-                    'did_succeed' => false,
-                    'message' => 'Patients can\'t see other patients\' visits\' given permessions',
-                ], 403);
+                return error_response('Patients can\'t see other patients\' visits\' given permessions');
 
         return $next($request);
     }

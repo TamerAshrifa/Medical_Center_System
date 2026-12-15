@@ -10,10 +10,12 @@ use App\Models\MonthlyReport;
 use App\Models\User;
 use App\Repositories\Interfaces\AdminRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
-use DB;
+use App\Traits\AssignsUserRole;
 
 class AdminService extends Service
 {
+    use AssignsUserRole;
+
     public function __construct(
         protected AdminRepositoryInterface $adminRepository,
         protected UserRepositoryInterface $userRepository,
@@ -22,104 +24,57 @@ class AdminService extends Service
     }
     public function search(string $searchWord): Response
     {
-        return new Response(
-            true,
-            null,
-            $this->adminRepository->search($searchWord),
-        );
+        return ok(null, $this->adminRepository->search($searchWord));
     }
 
     public function add(int $added_by_admin_id, int $user_id): Response
     {
         $user = User::findOrFail($user_id);
-        if ($user->role != null)
-            return new Response(
-                false,
-                Response::messageToArray('User is already a ' . $user->role->value . ', it can\'t be modified'),
-                null,
-                409
-            );
+        if ($response = $this->failIfUserHasRole($user))
+            return $response;
 
-        $addedAdmin = null;
-        DB::transaction(
-            function () use ($user, &$addedAdmin, $added_by_admin_id, $user_id) {
-                $user->role = UserRoleEnum::ADMIN;
-                $user->save();
-                $addedAdmin = Admin::create([
-                    'user_id' => $user_id,
-                    'added_by_admin_id' => $added_by_admin_id,
-                ]);
-            }
+        $addedAdmin = $this->assignRole(
+            $user,
+            UserRoleEnum::ADMIN,
+            fn() => Admin::create([
+                'user_id' => $user_id,
+                'added_by_admin_id' => $added_by_admin_id,
+            ])
         );
 
-        return new Response(
-            true,
-            Response::messageToArray('Admin added successfully'),
-            $addedAdmin,
-            201
-        );
+        return ok('Admin added successfully', $addedAdmin, 201);
     }
 
     public function unactive(int $id): Response
     {
         $wasUnactivated = Admin::where('id', $id)->update(['is_active' => false]) > 0;
-        if (!$wasUnactivated) {
-            return new Response(
-                false,
-                Response::messageToArray('Admin wasn\'t unactivated, please try again'),
-                null,
-                500
-            );
-        }
-
-        return new Response(
-            true,
-            Response::messageToArray('Admin was unactivated successfully'),
-        );
+        return !$wasUnactivated
+            ? fail('Admin wasn\'t unactivated, please try again', 500)
+            : ok('Admin was unactivated successfully');
     }
 
     public function activate(int $id): Response
     {
         $wasActivated = Admin::where('id', $id)->update(['is_active' => true]) > 0;
-        if (!$wasActivated) {
-            return new Response(
-                false,
-                Response::messageToArray('Admin wasn\'t activated successfully, please try again'),
-                null,
-                500
-            );
-        }
-
-        return new Response(
-            true,
-            Response::messageToArray('Admin was activated successfully'),
-        );
+        return !$wasActivated
+            ? fail('Admin wasn\'t activated successfully, please try again', 500)
+            : ok('Admin was activated successfully');
     }
 
     public function createMonthlyReport(string $dateOfMonth, int $idOfRequesterAdmin): Response
     {
         MonthlyReportJob::dispatch($dateOfMonth, $idOfRequesterAdmin);
 
-        return new Response(
-            true,
-            Response::messageToArray('Monthly report is being generated, you will be notified when it is ready'),
-        );
+        return ok('Monthly report is being generated, you will be notified when it is ready');
     }
     public function paginateMonthlyReports()
     {
         $records = MonthlyReport::query()
-            ->with([
-                'madeByAdmin:id,user_id',
-                'madeByAdmin.user:id,first_name,last_name',
-            ])
+            ->with(with_user('madeByAdmin'))
             ->orderByDesc('created_at')
             ->paginate($this->perPage);
 
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items(),
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
 
 }

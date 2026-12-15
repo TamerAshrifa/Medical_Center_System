@@ -9,33 +9,33 @@ use App\Http\Resources\PatientComplaint\PatientComplaintToAdminResource;
 use App\Http\Resources\PatientComplaint\PatientComplaintToPatientResource;
 use App\Services\PatientComplaintService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Patient Complaint APIs
  */
 class PatientComplaintController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected PatientComplaintService $patientComplaintService,
     ) {
     }
 
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($recordOrCollectionOfIt, bool $isCollection)
     {
-        switch (Auth::user()->role) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    PatientComplaintToAdminResource::collection($recordOrCollectionOfIt) :
-                    new PatientComplaintToAdminResource($recordOrCollectionOfIt);
-            case UserRoleEnum::PATIENT:
-                return $isCollection ?
-                    PatientComplaintToPatientResource::collection($recordOrCollectionOfIt) :
-                    new PatientComplaintToPatientResource($recordOrCollectionOfIt);
-            default:
-                return $isCollection ?
-                    PatientComplaintToPatientResource::collection($recordOrCollectionOfIt) :
-                    new PatientComplaintToPatientResource($recordOrCollectionOfIt);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => PatientComplaintToAdminResource::class,
+            UserRoleEnum::PATIENT->value => PatientComplaintToPatientResource::class,
+            'default' => PatientComplaintToPatientResource::class,
+        ], $recordOrCollectionOfIt, $isCollection);
     }
 
     /**
@@ -65,9 +65,7 @@ class PatientComplaintController extends Controller
     public function allPatientComplaints(int $patient_id)
     {
         $response = $this->patientComplaintService->allPatientComplaints($patient_id);
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -83,9 +81,7 @@ class PatientComplaintController extends Controller
 
         $response = $this->patientComplaintService->paginate($with_reviewed);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -98,9 +94,7 @@ class PatientComplaintController extends Controller
     public function show(int $id)
     {
         $response = $this->patientComplaintService->find($id);
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**

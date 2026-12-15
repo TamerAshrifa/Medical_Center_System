@@ -15,56 +15,50 @@ use App\Http\Resources\WorkSchedule\WorkScheduleToAdminResource;
 use App\Repositories\Interfaces\SchedulingRepositoryInterface;
 use App\Services\SchedulingService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Scheduling APIs
  */
 class WorkScheduleController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected SchedulingRepositoryInterface $SchedulingRepository,
         protected SchedulingService $schedulingService,
     ) {
     }
 
-
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function weekDayResource($weekDayOrCollectionOfIt, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    WeekDayToAdminResource::collection($weekDayOrCollectionOfIt) :
-                    new WeekDayToAdminResource($weekDayOrCollectionOfIt);
-            case UserRoleEnum::DOCTOR:
-                return $isCollection ?
-                    WeekDayToDoctorResource::collection($weekDayOrCollectionOfIt) :
-                    new WeekDayToDoctorResource($weekDayOrCollectionOfIt);
-            case UserRoleEnum::PATIENT:
-                return $isCollection ?
-                    WeekDayToPatientResource::collection($weekDayOrCollectionOfIt) :
-                    new WeekDayToPatientResource($weekDayOrCollectionOfIt);
-            default:
-                return $isCollection ?
-                    WeekDayToPatientResource::collection($weekDayOrCollectionOfIt) :
-                    new WeekDayToPatientResource($weekDayOrCollectionOfIt);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => WeekDayToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => WeekDayToDoctorResource::class,
+            UserRoleEnum::PATIENT->value => WeekDayToPatientResource::class,
+            'default' => WeekDayToPatientResource::class,
+        ], $weekDayOrCollectionOfIt, $isCollection);
     }
+
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function workScheduleResource($recordOrCollection, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                return $isCollection ?
-                    WorkScheduleToAdminResource::collection($recordOrCollection) :
-                    new WorkScheduleToAdminResource($recordOrCollection);
-            case UserRoleEnum::DOCTOR:
-                return $isCollection ?
-                    WorkScheduleToDoctorResource::collection($recordOrCollection) :
-                    new WorkScheduleToDoctorResource($recordOrCollection);
-            default:
-                return $isCollection ?
-                    WorkScheduleToDoctorResource::collection($recordOrCollection) :
-                    new WorkScheduleToDoctorResource($recordOrCollection);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => WorkScheduleToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => WorkScheduleToDoctorResource::class,
+            'default' => WorkScheduleToDoctorResource::class,
+        ], $recordOrCollection, $isCollection);
     }
 
     /**
@@ -113,9 +107,7 @@ class WorkScheduleController extends Controller
     public function indexWeekDays()
     {
         $response = $this->schedulingService->allWeekDays();
-        if ($response->data)
-            $response->data = $this->weekDayResource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true, 'weekDayResource');
     }
 
     /**
@@ -129,9 +121,7 @@ class WorkScheduleController extends Controller
     public function paginateDoctorsWorkSchedules(bool $with_expired, bool $with_unactive_doctors)
     {
         $response = $this->schedulingService->paginateDoctorsWorkSchedules($with_expired, $with_unactive_doctors);
-        if ($response->data)
-            $response->data = $this->workScheduleResource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true, 'workScheduleResource');
     }
 
     /**
@@ -144,9 +134,7 @@ class WorkScheduleController extends Controller
     public function paginateMedicalCenterWorkSchedules(bool $with_expired)
     {
         $response = $this->schedulingService->paginateMedicalCenterWorkSchedules($with_expired);
-        if ($response->data)
-            $response->data = $this->workScheduleResource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true, 'workScheduleResource');
     }
 
 
@@ -161,9 +149,7 @@ class WorkScheduleController extends Controller
     public function paginateDoctorWorkSchedules(int $doctor_id, bool $with_expired)
     {
         $response = $this->schedulingService->paginateDoctorWorkSchedules($doctor_id, $with_expired);
-        if ($response->data)
-            $response->data = $this->workScheduleResource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true, 'workScheduleResource');
     }
 
     /**
@@ -176,9 +162,7 @@ class WorkScheduleController extends Controller
     public function findWorkSchedule(int $id)
     {
         $response = $this->schedulingService->findWorkSchedule($id, true);
-        if ($response->data)
-            $response->data = $this->workScheduleResource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, false, 'workScheduleResource');
     }
 
 }

@@ -67,11 +67,10 @@ class StoreWorkScheduleRequest extends FormRequest
                 ->first() :
             $schedulingRepository->findLastDoctorWorkSchedule(false, $user->doctor->id);
         if ($lastWorkSchedule && $this->has('effective_from_date')) {
-            $effective_from_date = \DateTime::createFromFormat('Y-m-d', $this->input('effective_from_date'));
-            if ($effective_from_date)
+            if (is_valid_date($this->input('effective_from_date')))
                 if (
-                    Carbon::parse($this->input('effective_from_date'))->format('Y-m-d') <=
-                    Carbon::parse($lastWorkSchedule->effective_from_date)->format('Y-m-d')
+                    date_ymd($this->input('effective_from_date')) <=
+                    date_ymd($lastWorkSchedule->effective_from_date)
                 ) {
                     $lastScheduleDate = $lastWorkSchedule->effective_from_date->toDateString();
                     $validator->errors()->add(
@@ -98,9 +97,9 @@ class StoreWorkScheduleRequest extends FormRequest
     }
     private function handleAdminValidation(Validator $validator, SchedulingRepositoryInterface $schedulingRepository): void
     {
-        if ($this->has(['effective_from_date']) && \DateTime::createFromFormat('Y-m-d', $this->input('effective_from_date'))) {
+        if ($this->has(['effective_from_date']) && is_valid_date($this->input('effective_from_date'))) {
             $dbDates = $schedulingRepository->getDoctorsNotExpiredWorkSchedulesContainOrAfterDate(
-                Carbon::parse($this->input('effective_from_date'))->format('Y-m-d')
+                date_ymd($this->input('effective_from_date'))
             );
 
             $days = $this->input('days', []);
@@ -108,8 +107,8 @@ class StoreWorkScheduleRequest extends FormRequest
                 if (!isset($day['start_time']) || !isset($day['end_time']) || !isset($day['weekday_id']))
                     continue;
                 if (
-                    !\DateTime::createFromFormat('H:i', $day['start_time']) ||
-                    !\DateTime::createFromFormat('H:i', $day['end_time']) ||
+                    !is_valid_time($day['start_time']) ||
+                    !is_valid_time($day['end_time']) ||
                     !is_int($day['weekday_id'])
                 )
                     continue;
@@ -144,13 +143,12 @@ class StoreWorkScheduleRequest extends FormRequest
             return;
         if (!$this->has('effective_from_date'))
             return;
-        $effective_from_date = \DateTime::createFromFormat('Y-m-d', $this->input('effective_from_date'));
-        if (!$effective_from_date)
+        if (!is_valid_date($this->input('effective_from_date')))
             return;
 
         if (
-            Carbon::parse($this->input('effective_from_date'))->format('Y-m-d') <
-            Carbon::parse($oldestActiveCenterWorkSchedule->effective_from_date)->format('Y-m-d')
+            date_ymd($this->input('effective_from_date')) <
+            date_ymd($oldestActiveCenterWorkSchedule->effective_from_date)
         ) {
             $oldestActiveCenterWorkSchedule = $oldestActiveCenterWorkSchedule->effective_from_date->toDateString();
             $validator->errors()->add(

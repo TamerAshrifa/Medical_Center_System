@@ -12,34 +12,34 @@ use App\Http\Resources\Doctor\DoctorToDoctorResource;
 use App\Http\Resources\Doctor\DoctorToPatientResource;
 use App\Services\DoctorService;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Doctor APIs
  */
 class DoctorController extends Controller
 {
+    use RespondsWithRoleResource;
+
 
     public function __construct(
         protected DoctorService $doctorService,
     ) {
     }
 
-    private function resource(&$recordOrCollection, bool $isCollection)
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
+    private function resource($recordOrCollection, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                if ($isCollection)
-                    return DoctorToAdminResource::collection($recordOrCollection);
-                return new DoctorToAdminResource($recordOrCollection);
-            case UserRoleEnum::PATIENT:
-                if ($isCollection)
-                    return DoctorToPatientResource::collection($recordOrCollection);
-                return new DoctorToPatientResource($recordOrCollection);
-            case UserRoleEnum::DOCTOR:
-                if ($isCollection)
-                    return DoctorToDoctorResource::collection($recordOrCollection);
-                return new DoctorToDoctorResource($recordOrCollection);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => DoctorToAdminResource::class,
+            UserRoleEnum::PATIENT->value => DoctorToPatientResource::class,
+            UserRoleEnum::DOCTOR->value => DoctorToDoctorResource::class,
+        ], $recordOrCollection, $isCollection);
     }
 
     /**
@@ -55,9 +55,7 @@ class DoctorController extends Controller
         ]);
         $response = $this->doctorService->add(DoctorDTO::fromRequest($doctorData));
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -79,9 +77,7 @@ class DoctorController extends Controller
 
         $response = $this->doctorService->paginate($with_unactive, $userRole);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -96,9 +92,7 @@ class DoctorController extends Controller
     {
         $response = $this->doctorService->show($doctor_id, $this->currentUserRole());
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -114,9 +108,7 @@ class DoctorController extends Controller
         $isSearcherAdmin = $this->currentUserRole() == UserRoleEnum::ADMIN;
         $response = $this->doctorService->search($search_word, $isSearcherAdmin);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -133,9 +125,7 @@ class DoctorController extends Controller
             $doctor_id
         );
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**

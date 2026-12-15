@@ -3,20 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasStandardTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 class Patient extends Model
 {
-    use HasFactory;
+    use HasFactory, HasStandardTimestamps;
     protected $guarded = [
         "id",
     ];
-    protected function casts(): array
-    {
-        return [
-            'created_at' => 'datetime:Y-m-d H:i:s',
-            'updated_at' => 'datetime:Y-m-d H:i:s',
-        ];
-    }
     public function bloodType()
     {
         return $this->belongsTo(BloodType::class, 'blood_type_id');

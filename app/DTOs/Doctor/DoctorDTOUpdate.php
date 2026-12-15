@@ -2,8 +2,12 @@
 
 namespace App\DTOs\Doctor;
 
+use App\Traits\ArrayableUpdateDto;
+
 readonly class DoctorDTOUpdate
 {
+    use ArrayableUpdateDto;
+
     public function __construct(
         public ?int $room_id,
         public ?int $appointment_duration,
@@ -16,12 +20,5 @@ readonly class DoctorDTOUpdate
             appointment_duration: isset($request['appointment_duration']) ?
             $request['appointment_duration'] : null,
         );
-    }
-    public function toArray(): array
-    {
-        return array_filter([
-            'room_id' => $this->room_id,
-            'appointment_duration' => $this->appointment_duration,
-        ], fn($value) => !is_null($value));
     }
 }

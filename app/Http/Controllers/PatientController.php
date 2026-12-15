@@ -12,32 +12,33 @@ use App\Http\Resources\Patient\PatientToDoctorResource;
 use App\Http\Resources\Patient\PatientToItselfResource;
 use App\Models\User;
 use App\Services\PatientService;
+use App\Traits\RespondsWithRoleResource;
 
 /**
  * @group Patient APIs
  */
 class PatientController extends Controller
 {
+    use RespondsWithRoleResource;
+
     public function __construct(
         protected PatientService $patientService,
     ) {
     }
+
+    /**
+     * This private method is GRAVE important, it looks like it's not being used in this class, 
+     * but it's used by the RespondsWithRoleResource trait to determine which Resource class to 
+     * use for the current user's role; So, DON'T DELETE IT OR CHANGE ITS NAME! otherwise 
+     * the trait will break and the API responses will be wrong!
+     */
     private function resource($recordOrCollection, bool $isCollection)
     {
-        switch ($this->currentUserRole()) {
-            case UserRoleEnum::ADMIN:
-                if ($isCollection)
-                    return PatientToAdminResource::collection($recordOrCollection);
-                return new PatientToAdminResource($recordOrCollection);
-            case UserRoleEnum::DOCTOR:
-                if ($isCollection)
-                    return PatientToDoctorResource::collection($recordOrCollection);
-                return new PatientToDoctorResource($recordOrCollection);
-            case UserRoleEnum::PATIENT:
-                if ($isCollection)
-                    return PatientToItselfResource::collection($recordOrCollection);
-                return new PatientToItselfResource($recordOrCollection);
-        }
+        return $this->resourceForRole([
+            UserRoleEnum::ADMIN->value => PatientToAdminResource::class,
+            UserRoleEnum::DOCTOR->value => PatientToDoctorResource::class,
+            UserRoleEnum::PATIENT->value => PatientToItselfResource::class,
+        ], $recordOrCollection, $isCollection);
     }
     /**
      * Add New Patient
@@ -51,16 +52,11 @@ class PatientController extends Controller
     {
         $user = User::find($request->user_id);
         if ($user->role != null)
-            return response()->json([
-                'did_succeed' => false,
-                'message' => 'User is already a ' . $user->role->value . ', it can\'t be modified',
-            ], 409);
+            return error_response('User is already a ' . $user->role->value . ', it can\'t be modified', 409);
 
         $response = $this->patientService->add(PatientDTO::fromRequest($request->validated()));
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -73,9 +69,7 @@ class PatientController extends Controller
     {
         $response = $this->patientService->paginate();
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
     /**
@@ -90,9 +84,7 @@ class PatientController extends Controller
     {
         $response = $this->patientService->show($id);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -109,9 +101,7 @@ class PatientController extends Controller
             $id
         );
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, false);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response);
     }
 
     /**
@@ -143,9 +133,7 @@ class PatientController extends Controller
     {
         $response = $this->patientService->search($search_word);
 
-        if ($response->data)
-            $response->data = $this->resource($response->data, true);
-        return $this->jsonResponse($response);
+        return $this->respondWithResource($response, true);
     }
 
 }

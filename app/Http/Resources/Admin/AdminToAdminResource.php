@@ -4,9 +4,12 @@ namespace App\Http\Resources\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class AdminToAdminResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -24,8 +27,7 @@ class AdminToAdminResource extends JsonResource
             'is_active' => $this->is_active,
             'added_by_admin_id' => $this->added_by_admin_id,
             'added_by_admin_fullname' => $addedByAdminFullname,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
-            'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
+            ...$this->timestamps(),
         ];
     }
 }

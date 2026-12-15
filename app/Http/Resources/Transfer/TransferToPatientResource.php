@@ -4,9 +4,12 @@ namespace App\Http\Resources\Transfer;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class TransferToPatientResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -28,7 +31,7 @@ class TransferToPatientResource extends JsonResource
                 $this->receivingDoctor->user->last_name,
             'appointment_id' => $this->appointment_id,
             'appointment_datetime' => $appointmentDatetime,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->createdAt(),
         ];
     }
 }

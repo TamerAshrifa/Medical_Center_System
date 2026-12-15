@@ -4,9 +4,12 @@ namespace App\Http\Resources\MedicalRecordAccess;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Traits\FormatsTimestamps;
 
 class MedicalRecordAccessToDoctorResource extends JsonResource
 {
+    use FormatsTimestamps;
+
     /**
      * Transform the resource into an array.
      *
@@ -21,7 +24,7 @@ class MedicalRecordAccessToDoctorResource extends JsonResource
                 $this->patient->user->last_name,
             'visit_id' => $this->visit_id,
             'visit_actual_time' => $this->visit->actual_time,
-            'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+            'created_at' => $this->createdAt(),
         ];
     }
 }

@@ -10,10 +10,13 @@ use App\Models\Patient;
 use App\Models\User;
 use App\Repositories\Interfaces\PatientRepositoryInterface;
 use App\Repositories\Interfaces\UserRepositoryInterface;
-use DB;
+use App\Traits\AssignsUserRole;
+use App\Traits\UpdatesOnlyWhenDirty;
 
 class PatientService extends Service
 {
+    use AssignsUserRole, UpdatesOnlyWhenDirty;
+
     public function __construct(
         protected PatientRepositoryInterface $patientRepository,
         protected UserRepositoryInterface $userRepository,
@@ -24,93 +27,45 @@ class PatientService extends Service
     public function paginate(): Response
     {
         $records = $this->patientRepository->paginate($this->perPage);
-        return new Response(
-            true,
-            $this->paginationMessage($records),
-            $records->items(),
-        );
+        return ok($this->paginationMessage($records), $records->items());
     }
     public function add(PatientDTO $dto): Response
     {
         $user = User::find($dto->user_id);
 
-        $addedPatient = null;
-        DB::transaction(
-            function () use ($user, &$addedPatient, $dto) {
-                $user->role = UserRoleEnum::PATIENT;
-                $user->save();
-                $addedPatient = Patient::create($dto->toArray());
-            }
-        );
+        $addedPatient = $this->assignRole($user, UserRoleEnum::PATIENT, fn() => Patient::create($dto->toArray()));
 
-        return new Response(
-            true,
-            Response::messageToArray('Patient added successfully'),
-            $addedPatient,
-            201
-        );
+        return ok('Patient added successfully', $addedPatient, 201);
     }
     public function show(int $id): Response
     {
-        return new Response(
-            true,
-            null,
-            Patient::with('user:id,first_name,last_name')->findOrFail($id)
-        );
+        return ok(null, Patient::with('user:id,first_name,last_name')->findOrFail($id));
     }
     public function update(PatientDTOUpdate $dto, int $id): Response
     {
         $patient = Patient::findOrFail($id);
-        $patientArray = $dto->toArray();
-        $patient->fill($patientArray);
-        if (!$patient->isDirty()) {
-            return new Response(
-                true,
-                Response::messageToArray('No changes detected'),
-            );
-        }
 
-        $patient->save();
-        return new Response(
-            true,
-            Response::messageToArray('Patient updated successfully'),
-            $patient,
-        );
+        return $this->updateIfDirty($patient, $dto->toArray(), 'Patient');
     }
     public function delete(int $id): Response
     {
         $patient = Patient::with('user:id,first_name,last_name')->findOrFail($id);
 
         $user = $patient->user;
-        if ($user == null) {
-            return new Response(
-                false,
-                Response::messageToArray('User of patient not found'),
-                null,
-                404
-            );
-        }
+        if ($user == null)
+            return fail('User of patient not found', 404);
 
         try {
             if (!$this->patientRepository->delete($patient))
                 throw new \LogicException('Failed to Delete patient, please try again');
         } catch (\LogicException $e) {
-            return new Response(
-                false,
-                Response::messageToArray($e->getMessage()),
-                null,
-                500
-            );
+            return fail($e->getMessage(), 500);
         }
 
-        return new Response(true, null, null, 204);
+        return ok(null, null, 204);
     }
     public function search(string $searchWord): Response
     {
-        return new Response(
-            true,
-            null,
-            $this->patientRepository->search($searchWord),
-        );
+        return ok(null, $this->patientRepository->search($searchWord));
     }
 }
