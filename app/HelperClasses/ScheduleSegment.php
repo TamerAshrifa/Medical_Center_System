@@ -1,8 +1,6 @@
 <?php
 
-namespace App\GeneralClasses;
-
-use App\Enums\WorkScheduleTypeEnum;
+namespace App\HelperClasses;
 
 readonly class ScheduleSegment
 {
