@@ -14,6 +14,7 @@ return new class extends Migration {
             $table->string('allergies')->nullable();
             $table->string('chronic_diseases')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

@@ -23,6 +23,7 @@ return new class extends Migration {
             $table->enum('role', array_column(UserRoleEnum::cases(), 'value'))->nullable();
             $table->rememberToken();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

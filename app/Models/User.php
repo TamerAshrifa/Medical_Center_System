@@ -7,10 +7,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use App\Traits\HasStandardTimestamps;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, HasStandardTimestamps;
+    use HasApiTokens, HasFactory, HasStandardTimestamps, SoftDeletes;
+
     protected $guarded = [
         'id',
         'role'
@@ -30,10 +32,18 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        // The photo file is kept while the user is only soft deleted (so a restore brings it back);
+        // it is removed together with the row when the user is permanently deleted.
+        static::forceDeleted(fn(User $user) => delete_user_photo($user->photo));
+    }
+
     public function patient()
     {
         return $this->hasOne(Patient::class, 'user_id');
     }
+
     public function admin()
     {
         return $this->hasOne(Admin::class, 'user_id');

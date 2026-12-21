@@ -8,6 +8,8 @@ use App\DTOs\User\UserDTO;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use Illuminate\Support\Facades\Hash;
 use App\Traits\UpdatesOnlyWhenDirty;
+use App\Models\Otp;
+use Illuminate\Support\Facades\DB;
 
 class UserRepository extends Repository implements UserRepositoryInterface
 {
@@ -21,14 +23,23 @@ class UserRepository extends Repository implements UserRepositoryInterface
         return User::create($userData);
     }
 
+    /**
+     * Soft deletes the user: the row and the photo file are kept, so the history that refers to
+     * the user stays readable and the account can be restored. Logging in is blocked because the
+     * soft-delete scope hides the user; its tokens and pending OTPs are revoked so that a later
+     * restore doesn't bring old credentials back to life.
+     */
     public function deleteByObject(User $user): bool
     {
-        $photo = $user->photo;
-        if ($user->delete()) {
-            delete_user_photo($photo);
+        return DB::transaction(function () use ($user) {
+            if (!$user->delete())
+                return false;
+
+            $user->tokens()->delete();
+            Otp::where('user_id', $user->id)->delete();
+
             return true;
-        }
-        return false;
+        });
     }
     public function update(int $id, UserDTOUpdate $dto): bool
     {

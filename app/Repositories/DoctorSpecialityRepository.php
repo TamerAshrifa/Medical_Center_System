@@ -23,13 +23,15 @@ class DoctorSpecialityRepository extends Repository implements DoctorSpecialityR
         if ($withSpeciality)
             $entities[] = 'speciality:id,name';
 
+        // whereHas('doctor'): the specialities of a deleted doctor are treated as not existing
         return $failIfNotExists ?
-            DoctorSpeciality::with($entities)->findOrFail($id) :
-            DoctorSpeciality::with($entities)->find($id);
+            DoctorSpeciality::whereHas('doctor')->with($entities)->findOrFail($id) :
+            DoctorSpeciality::whereHas('doctor')->with($entities)->find($id);
     }
     public function paginate(int $perPage = 10)
     {
         return DoctorSpeciality::query()
+            ->whereHas('doctor')
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
     }
@@ -44,10 +46,7 @@ class DoctorSpecialityRepository extends Repository implements DoctorSpecialityR
     public function allForSpeciality(int $specialityId, bool $activeDoctorsOnly)
     {
         return DoctorSpeciality::query()
-            ->when($activeDoctorsOnly, fn($q) => $q->whereHas(
-                'doctor',
-                fn($q) => $q->active()
-            ))
+            ->whereHas('doctor', fn($q) => $q->when($activeDoctorsOnly, fn($q2) => $q2->active()))
             ->with(with_user('doctor'))
             ->where('speciality_id', $specialityId)
             ->get();

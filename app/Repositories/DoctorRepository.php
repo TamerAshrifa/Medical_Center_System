@@ -76,6 +76,9 @@ class DoctorRepository extends Repository implements DoctorRepositoryInterface
         return Doctor::query()
             ->active()
             ->join('users', 'doctors.user_id', '=', 'users.id')
+            // raw join bypasses the soft-delete scope of User, 
+            // so we explicitly filter out the deleted users
+            ->whereNull('users.deleted_at')
             ->pluck('users.email');
     }
 

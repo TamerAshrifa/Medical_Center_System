@@ -51,6 +51,12 @@ class PatientService extends Service
     {
         $patient = Patient::with('user:id,first_name,last_name')->findOrFail($id);
 
+        if ($patient->appointments()->upcomingPending()->exists())
+            return fail(
+                'Sorry, this patient can\'t be deleted while having upcoming pending appointments, please wait until they are completed or cancelled',
+                409
+            );
+
         $user = $patient->user;
         if ($user == null)
             return fail('User of patient not found', 404);

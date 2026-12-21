@@ -24,7 +24,8 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
                 'doctorWorkSchedule.doctor:id,user_id,is_active',
                 'doctorWorkSchedule.doctor.user:id,first_name,last_name',
             ])
-            ->when(!$withUnactiveDoctors, fn($q) => $q->whereHas('doctorWorkSchedule.doctor', fn($q2) => $q2->active()))
+            // Always requires an existing (not deleted) doctor; the active-only filter stays optional
+            ->whereHas('doctorWorkSchedule.doctor', fn($q) => $q->when(!$withUnactiveDoctors, fn($q2) => $q2->active()))
             ->where('type', WorkScheduleTypeEnum::DOCTOR->value)
             ->orderBy('created_at', 'desc')
             ->when(!$withExpired, function ($q) {
@@ -37,7 +38,12 @@ class SchedulingRepository extends Repository implements SchedulingRepositoryInt
     }
     public function paginateDoctorWorkSchedules(int $doctorId, bool $withExpired = false, int $perPage = 10)
     {
-        return WorkSchedule::whereHas('doctorWorkSchedule', fn($q) => $q->where('doctor_id', $doctorId))
+        // whereHas('doctor'): the schedules of a deleted doctor are not listed
+        return WorkSchedule::query()
+            ->whereHas(
+                'doctorWorkSchedule',
+                fn($q) => $q->where('doctor_id', $doctorId)->whereHas('doctor')
+            )
             ->with([
                 'doctorWorkSchedule',
                 ...with_user('doctorWorkSchedule.doctor'),

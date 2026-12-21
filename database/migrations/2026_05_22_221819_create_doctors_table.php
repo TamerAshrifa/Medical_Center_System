@@ -15,6 +15,7 @@ return new class extends Migration {
             $table->boolean('is_active')->default(true);
             $table->foreignId('added_by_admin_id')->constrained('admins')->restrictOnDelete();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

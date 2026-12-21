@@ -83,10 +83,26 @@ class DoctorService extends Service
     {
         $doctor = $this->doctorRepository->find($id);
 
+        if ($doctor->appointments()->upcomingPending()->exists())
+            return fail(
+                'Sorry, this doctor can\'t be deleted while having upcoming pending appointments, please wait until they are completed or cancelled',
+                409
+            );
+
         $user = $doctor->user;
         try {
             DB::transaction(function () use ($doctor, $user) {
-                if (!$doctor->delete() || !($this->userRepository->deleteByObject($user)))
+                // Same state as deactivate(): the deleted doctor must not keep occupying a room (the
+                // unique:doctors,room_id validation still sees soft deleted rows), and if he/she is restored
+                // later, he/she has to be activated again with a room.
+                // The speciality links are plain data nobody refers to; they are removed as the hard delete used to
+                // do through the cascade, otherwise they would silently block deleting those specialities.
+                $doctor->doctorSpecialities()->delete();
+                if (
+                    !$doctor->update(['is_active' => false, 'room_id' => null]) ||
+                    !$doctor->delete() ||
+                    !$this->userRepository->deleteByObject($user)
+                )
                     throw new \LogicException();
             });
         } catch (\LogicException $e) {
@@ -111,7 +127,8 @@ class DoctorService extends Service
     }
     public function activate(int $id, $roomId): Response
     {
-        if (!Room::findOrFail($roomId)->doctor)
+        $occupant = Room::findOrFail($roomId)->doctor;
+        if ($occupant && $occupant->id != $id)
             return fail('Sorry, the room is already occupied by another doctor, please select another room', 409);
 
         return Doctor::where('id', $id)->update([

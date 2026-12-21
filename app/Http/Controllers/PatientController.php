@@ -109,6 +109,9 @@ class PatientController extends Controller
      * 
      * ###For: Web
      * Only admins are allowed to use this API.
+     * The patient (and the user account) is soft deleted: it is hidden and can't log in anymore,
+     * but the appointments, visits and transfers history is kept.
+     * Responds with 409 while the patient has upcoming pending appointments.
      * @urlParam id integer required
      */
     public function destroy(int $id)

@@ -85,6 +85,10 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
         return Appointment::query()
             ->join('patients', 'appointments.patient_id', '=', 'patients.id')
             ->join('users', 'patients.user_id', '=', 'users.id')
+            // raw joins bypass the soft-delete scope, so deleted
+            // patients / users are excluded explicitly
+            ->whereNull('patients.deleted_at')
+            ->whereNull('users.deleted_at')
             ->where('appointments.status', AppointmentStatusEnum::PENDING->value)
             ->whereDate('appointments.datetime', '>=', $startDate)
             ->whereDate('appointments.datetime', '<=', $endDate)
@@ -107,6 +111,10 @@ class AppointmentRepository extends Repository implements AppointmentRepositoryI
         return Appointment::query()
             ->join('patients', 'appointments.patient_id', '=', 'patients.id')
             ->join('users', 'patients.user_id', '=', 'users.id')
+            // raw joins bypass the soft-delete scope, so deleted
+            // patients / users are excluded explicitly
+            ->whereNull('patients.deleted_at')
+            ->whereNull('users.deleted_at')
             ->where('appointments.doctor_id', $doctorId)
             ->where('appointments.status', AppointmentStatusEnum::PENDING->value)
             ->whereDate('appointments.datetime', '>=', $startDate)
