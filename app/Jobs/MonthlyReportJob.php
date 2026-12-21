@@ -43,7 +43,8 @@ class MonthlyReportJob implements ShouldQueue
         MonthlyReport::create(
             [
                 'made_by_admin_id' => $this->idOfRequesterAdmin,
-                'new_patients_count' => Patient::whereBetween('created_at', [$start, $end])->count(),
+                // withTrashed: a patient deleted later still counts in the month he/she joined
+                'new_patients_count' => Patient::withTrashed()->whereBetween('created_at', [$start, $end])->count(),
                 'appointments_count' => $appointmentsCount = Appointment::whereBetween('datetime', [$start, $end])->count(),
                 'visits_count' => $visitsCount = Visit::whereBetween('actual_time', [$start, $end])->count(),
                 'visits_to_appointments_rate' => $appointmentsCount > 0 ? ($visitsCount / $appointmentsCount) * 100 . '%' : '0%',

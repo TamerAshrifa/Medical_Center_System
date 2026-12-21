@@ -4,6 +4,7 @@ namespace App\Http\Requests\PatientController;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePatientRequest extends FormRequest
 {
@@ -23,7 +24,7 @@ class StorePatientRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id', 'unique:patients,user_id'],
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at'), 'unique:patients,user_id'],
             'blood_type_id' => ['required', 'integer', 'exists:blood_types,id'],
             'allergies' => ['nullable', 'string'],
             'chronic_diseases' => ['nullable', 'string'],

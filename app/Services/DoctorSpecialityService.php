@@ -26,6 +26,7 @@ class DoctorSpecialityService extends Service
         return ok(
             null,
             DoctorSpeciality::query()
+                ->whereHas('doctor')
                 ->with('speciality:id,name')
                 ->where('doctor_id', $doctorId)
                 ->get()

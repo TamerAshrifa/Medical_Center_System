@@ -9,10 +9,11 @@ use Carbon\Carbon;
 
 class UnavailabilityRepository extends Repository implements UnavailabilityRepositoryInterface
 {
+    // doctorUnavailability.doctor: the unavailabilities of a deleted doctor are not listed anymore
     public function paginateDoctorsUnavailabilities(bool $withPassed = false, int $perPage = 10)
     {
-        return Unavailability::
-            whereHas('doctorUnavailability')
+        return Unavailability::query()
+            ->whereHas('doctorUnavailability.doctor')
             ->with([
                 'doctorUnavailability',
                 ...with_user('doctorUnavailability.doctor'),
@@ -25,8 +26,8 @@ class UnavailabilityRepository extends Repository implements UnavailabilityRepos
 
     public function paginateDoctorUnavailabilities(bool $withPassed = false, int $perPage = 10, int $doctorId)
     {
-        return Unavailability::
-            whereHas('doctorUnavailability', fn($q) => $q->where('doctor_id', $doctorId))
+        return Unavailability::query()
+            ->whereHas('doctorUnavailability', fn($q) => $q->where('doctor_id', $doctorId)->whereHas('doctor'))
             ->with([
                 'doctorUnavailability',
                 ...with_user('doctorUnavailability.doctor'),

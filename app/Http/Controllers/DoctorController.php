@@ -133,6 +133,9 @@ class DoctorController extends Controller
      * 
      * ###For: Web
      * Only admins are allowed to use this API.
+     * The doctor (and the user account) is soft deleted: it is deactivated, released from its room and specialities,
+     * hidden and can't log in anymore, but the appointments, visits and transfers history is kept.
+     * Responds with 409 while the doctor has upcoming pending appointments.
      * @urlParam doctorId integer required min:1 
      */
     public function destroy(int $doctorId)
@@ -164,6 +167,7 @@ class DoctorController extends Controller
      * 
      * ###For: Web
      * Only admins are allowed to use this API.
+     * Responds with 409 if the room is already occupied by another doctor.
      * @urlParam id integer required The ID of doctor
      * @urlParam room_id integer required The ID of room to assign the doctor to
      */

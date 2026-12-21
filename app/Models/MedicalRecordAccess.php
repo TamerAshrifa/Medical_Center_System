@@ -27,11 +27,11 @@ class MedicalRecordAccess extends Model
 
     public function patient()
     {
-        return $this->belongsTo(Patient::class, 'patient_id');
+        return $this->belongsTo(Patient::class, 'patient_id')->withTrashed();
     }
 
     public function doctor()
     {
-        return $this->belongsTo(Doctor::class, 'can_accessed_by_doctor_id');
+        return $this->belongsTo(Doctor::class, 'can_accessed_by_doctor_id')->withTrashed();
     }
 }

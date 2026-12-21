@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasStandardTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 class Patient extends Model
 {
-    use HasFactory, HasStandardTimestamps;
+    use HasFactory, HasStandardTimestamps, SoftDeletes;
+
     protected $guarded = [
         "id",
     ];
@@ -17,7 +20,8 @@ class Patient extends Model
     }
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id');
+        // withTrashed: the history of a deleted patient must still show who he/she was
+        return $this->belongsTo(User::class, 'user_id')->withTrashed();
     }
 
     public function appointments()
